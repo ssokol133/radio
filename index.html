@@ -1216,7 +1216,10 @@
   // Параметр ?a= остался для местных проб: страница с 127.0.0.1 может ходить на 127.0.0.1.
   var AUTH_URL = (params.get('a') || 'https://desktop-biioi1i.tailc4c72d.ts.net').replace(/\/+$/, '');
   var SESSION = LS.get('radioSession', null);          // {token, login, name, room} — помним вход
-  var TOKEN = params.get('t') || (SESSION && SESSION.token) || '';
+  // Свой вход важнее ссылки-приглашения. Иначе, открыв ссылку с чужим пропуском, человек выглядит
+  // вошедшим, а на самом деле сидит под чужим именем — и каналы у него не переключаются.
+  var INVITE = params.get('t') || '';
+  var TOKEN = (SESSION && SESSION.token) || INVITE || '';
   // Адрес медиа-сервера. Свой (облачный или локальный) можно передать в ссылке как ?u=...
   var SERVER_URL = params.get('u') || 'wss://svyaz-1y0556gm.livekit.cloud';
   var claims = TOKEN ? decodeToken(TOKEN) : null;
@@ -1326,18 +1329,24 @@
       b.querySelector('.ch-name').textContent = c.name;
       b.addEventListener('click', function () {
         if (active) return;
-        if (!MY_LOGIN) { toast('Сначала войди — тогда сможешь ходить по каналам'); openGate('login'); return; }
+        if (!MY_LOGIN) {
+          openGate('login', 'Каналы открываются после входа. Свой логин и пароль — за десять секунд.');
+          return;
+        }
         toast('Перехожу в «' + c.name + '»…');
         authFetch('/room', { room: c.id }, TOKEN).then(function (data) {
           applyAuth({ token: data.token, login: data.login, name: data.name, room: c.id });
           ROOM_NAME = c.id;
           switchRoom();
         }).catch(function (e) {
-          if (String(e.message || e).indexOf('Пропуск') !== -1) {
+          var text = String(e.message || e || 'Не удалось перейти в канал');
+          // Пропуск не подошёл (устарел, ключ сменили) или аккаунт пропал — тогда честно просим войти заново.
+          if (/пропуск|в списке|заново|401/i.test(text)) {
             forgetSession();
-            openGate('login', 'Пропуск не подошёл — войди заново');
+            rebuildAll();
+            openGate('login', text);
           } else {
-            toast(e.message || 'Не удалось перейти в канал');
+            toast('Перейти в «' + c.name + '» не вышло: ' + text);
           }
         });
       });
@@ -1921,6 +1930,14 @@
   renderStageHead();
   syncControls();
   connect();                 // без пропуска сам откроет экран входа
+
+  // Пришли по старой ссылке-приглашению и аккаунта нет — говорим сразу, а не удивляем при первом
+  // нажатии на канал. Слушать и говорить можно, а вот ходить по каналам — только со своим входом.
+  if (INVITE && !(SESSION && SESSION.token)) {
+    setTimeout(function () {
+      openGate('register', 'Ты по ссылке-приглашению. Заведи свой логин и пароль — тогда сможешь ходить по каналам и заходить с любого устройства.');
+    }, 700);
+  }
 })();
 </script>
 </body>
