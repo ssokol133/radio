@@ -840,6 +840,50 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   }
+
+  /* ── экран входа ─────────────────────────────────── */
+  .gate {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: radial-gradient(120% 90% at 50% 0%, rgba(242, 165, 59, .10), transparent 62%), var(--bg);
+    overflow-y: auto;
+  }
+  .gate[hidden] { display: none; }
+  .gate-card {
+    width: min(410px, 100%); display: flex; flex-direction: column; gap: 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px; box-shadow: var(--shadow);
+  }
+  .gate-brand { display: flex; align-items: center; gap: 11px; }
+  .gate-logo {
+    width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
+    background: linear-gradient(160deg, var(--accent), var(--accent2)); color: var(--on-accent);
+    display: grid; place-items: center; font-family: var(--font-display); font-size: 19px; font-weight: 600;
+  }
+  .gate-brand b { display: block; font-family: var(--font-display); font-size: 16px; font-weight: 500; }
+  .gate-brand small { color: var(--dim); font-size: 12px; }
+  .gate-tabs { display: flex; gap: 4px; padding: 3px; background: var(--panel2); border: 1px solid var(--line); border-radius: 11px; }
+  .gate-tab { flex: 1; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dim); font: inherit; font-size: 13px; cursor: pointer; }
+  .gate-tab.active { background: var(--panel3); color: var(--fg); }
+  .gate-field { display: flex; flex-direction: column; gap: 6px; }
+  .gate-field[hidden] { display: none; }
+  .gate-field span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+  .gate-field input {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0;
+    background: var(--panel2); color: var(--fg); font: inherit; font-size: 14px;
+  }
+  .gate-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .gate-note { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--dim); font-size: 12.5px; line-height: 1.45; }
+  .gate-note[hidden] { display: none; }
+  .gate-note.bad { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
+  .gate-go {
+    padding: 12px; border: 0; border-radius: 11px; cursor: pointer;
+    background: linear-gradient(160deg, var(--accent), var(--accent2)); color: var(--on-accent);
+    font: inherit; font-size: 14px; font-weight: 600;
+  }
+  .gate-go:disabled { opacity: .6; cursor: default; }
+  .gate-hint { margin: 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
 </style>
 <script src="livekit-client.umd.min.js"></script>
 
@@ -874,6 +918,9 @@
       <button class="icon-btn" data-act="deaf" type="button" aria-label="Наушники"></button>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>
+      </button>
+      <button class="icon-btn" id="logoutBtn" type="button" aria-label="Выйти из аккаунта" title="Выйти из аккаунта">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3.2A1.8 1.8 0 0 1 20 5.8v12.4a1.8 1.8 0 0 1-1.8 1.8H15"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
       </button>
     </div>
   </aside>
@@ -985,6 +1032,35 @@
   </div>
 </div>
 
+<!-- экран входа: виден, пока человек не вошёл -->
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gateForm">
+    <div class="gate-brand">
+      <span class="gate-logo">Р</span>
+      <div><b>Рация</b><small>голосовая комната для своих</small></div>
+    </div>
+    <div class="gate-tabs">
+      <button type="button" class="gate-tab active" data-tab="login">Вход</button>
+      <button type="button" class="gate-tab" data-tab="register">Регистрация</button>
+    </div>
+    <label class="gate-field" id="gateNameField" hidden>
+      <span>как тебя показывать</span>
+      <input id="gateName" type="text" maxlength="24" placeholder="например, Саня" autocomplete="nickname">
+    </label>
+    <label class="gate-field">
+      <span>логин</span>
+      <input id="gateLogin" type="text" maxlength="20" placeholder="латиницей, без пробелов" autocomplete="username" required>
+    </label>
+    <label class="gate-field">
+      <span>пароль</span>
+      <input id="gatePass" type="password" maxlength="200" placeholder="не короче 6 символов" autocomplete="current-password" required>
+    </label>
+    <div class="gate-note" id="gateNote" hidden></div>
+    <button class="gate-go" id="gateGo" type="submit">Войти</button>
+    <p class="gate-hint" id="gateHint"></p>
+  </form>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1008,14 +1084,146 @@
     } catch (e) { return null; }
   }
 
+  /* ── вход: логин и пароль ────────────────────────── */
+
+  function authFetch(path, body, token) {
+    var headers = { 'Content-Type': 'application/json; charset=utf-8' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(AUTH_URL + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
+      .then(function (r) {
+        return r.text().then(function (text) {
+          var data = {};
+          try { data = JSON.parse(text); } catch (e) {}
+          if (!r.ok) throw new Error(data.error || 'Служба входа ответила ' + r.status);
+          return data;
+        });
+      }, function () {
+        throw new Error('Служба входа не отвечает');
+      });
+  }
+
+  function applyAuth(data) {
+    SESSION = { token: data.token, login: data.login, name: data.name, room: data.room || ROOM_NAME };
+    LS.set('radioSession', SESSION);
+    TOKEN = SESSION.token;
+    MY_LOGIN = SESSION.login;
+    MY_ID = SESSION.login;
+    MY_NAME = SESSION.name || SESSION.login;
+    var c = decodeToken(TOKEN);
+    if (c) {
+      ROOM_NAME = (c.video && c.video.room) || SESSION.room || ROOM_NAME;
+      MY_NAME = c.name || MY_NAME;
+    }
+    paintMe();
+  }
+
+  function forgetSession() {
+    SESSION = null; TOKEN = ''; MY_LOGIN = ''; MY_ID = 'guest'; MY_NAME = 'Гость';
+    LS.set('radioSession', null);
+  }
+
+  function paintMe() {
+    $('#meName').textContent = MY_NAME;
+    $('#meAv').textContent = initialsOf(MY_NAME).charAt(0);
+    $('#meAv').style.setProperty('--h', hueFor(MY_ID));
+  }
+
+  var gateMode = 'login';
+
+  function openGate(mode, note) {
+    gateMode = mode === 'register' ? 'register' : 'login';
+    var reg = gateMode === 'register';
+    $$('.gate-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === gateMode); });
+    $('#gateNameField').hidden = !reg;
+    $('#gateGo').textContent = reg ? 'Зарегистрироваться' : 'Войти';
+    $('#gatePass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+    $('#gateHint').textContent = reg
+      ? 'Логин латиницей и без пробелов — он различает людей. Пароль не короче 6 символов.'
+      : 'Впервые здесь? Переключись на «Регистрация» — заводится за десять секунд.';
+    var n = $('#gateNote');
+    n.hidden = !note;
+    n.textContent = note || '';
+    n.classList.remove('bad');
+    $('#gate').hidden = false;
+    setTimeout(function () { $(reg ? '#gateName' : '#gateLogin').focus(); }, 60);
+  }
+
+  function closeGate() { $('#gate').hidden = true; }
+
+  function gateError(text) {
+    var n = $('#gateNote');
+    n.hidden = false; n.textContent = text; n.classList.add('bad');
+  }
+
+  function gateBusy(on) {
+    $('#gateGo').disabled = on;
+    $('#gateGo').textContent = on ? 'Секунду…'
+      : (gateMode === 'register' ? 'Зарегистрироваться' : 'Войти');
+  }
+
+  function submitGate(ev) {
+    if (ev) ev.preventDefault();
+    var login = $('#gateLogin').value.trim().toLowerCase();
+    var password = $('#gatePass').value;
+    var name = $('#gateName').value.trim();
+    if (gateMode === 'register') {
+      if (!/^[a-z0-9][a-z0-9_.-]{2,19}$/.test(login)) {
+        gateError('Логин: 3–20 символов, латиница, цифры, _ . - и без пробелов'); return;
+      }
+      if (password.length < 6) { gateError('Пароль: не короче 6 символов'); return; }
+    } else if (!login || !password) {
+      gateError('Заполни логин и пароль'); return;
+    }
+    gateBusy(true);
+    authFetch(gateMode === 'register' ? '/register' : '/login',
+              { login: login, password: password, name: name }).then(function (data) {
+      applyAuth(data);
+      $('#gatePass').value = '';
+      gateBusy(false);
+      closeGate();
+      connect();
+    }).catch(function (e) {
+      gateBusy(false);
+      gateError(e.message || 'Не получилось');
+    });
+  }
+
+  function switchRoom() {
+    state.switching = true;
+    if (room) { try { room.disconnect(); } catch (e) {} }
+    room = null;
+    state.connected = false;
+    showScreen(false);
+    connect();
+    setTimeout(function () { state.switching = false; }, 1500);
+  }
+
+  function logout() {
+    if (room) { try { room.disconnect(); } catch (e) {} }
+    room = null;
+    state.connected = false;
+    state.switching = false;
+    showScreen(false);
+    forgetSession();
+    rebuildAll();
+    openGate('login', 'Вышел из аккаунта');
+  }
+
   var params = new URLSearchParams(location.search);
-  var TOKEN = params.get('t') || '';
+  // Адрес службы входа: она одна держит секретный ключ LiveKit и выписывает пропуска.
+  // Переопределить можно ссылкой ?a=... (например, для проверки на своём ПК).
+  // Постоянный адрес службы входа — выдан Tailscale Funnel для этого ПК.
+  // Параметр ?a= остался для местных проб: страница с 127.0.0.1 может ходить на 127.0.0.1.
+  var AUTH_URL = (params.get('a') || 'https://desktop-biioi1i.tailc4c72d.ts.net').replace(/\/+$/, '');
+  var SESSION = LS.get('radioSession', null);          // {token, login, name, room} — помним вход
+  var TOKEN = params.get('t') || (SESSION && SESSION.token) || '';
   // Адрес медиа-сервера. Свой (облачный или локальный) можно передать в ссылке как ?u=...
   var SERVER_URL = params.get('u') || 'wss://svyaz-1y0556gm.livekit.cloud';
   var claims = TOKEN ? decodeToken(TOKEN) : null;
-  var ROOM_NAME = (claims && claims.video && claims.video.room) || params.get('room') || 'привал';
-  var MY_NAME = (claims && claims.name) || params.get('name') || 'Гость';
-  var MY_ID = (claims && claims.sub) || 'guest';
+  var ROOM_NAME = (claims && claims.video && claims.video.room) || (SESSION && SESSION.room) || params.get('room') || 'priv';
+  var MY_NAME = (claims && claims.name) || (SESSION && SESSION.name) || params.get('name') || 'Гость';
+  var MY_ID = (claims && claims.sub) || (SESSION && SESSION.login) || 'guest';
+  var MY_LOGIN = (SESSION && SESSION.login) || '';      // пусто, если пришли по старой ссылке-приглашению
 
   var ICON = {
     mic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>',
@@ -1036,6 +1244,11 @@
     { id: 'kino', name: 'кино' },
     { id: 'quiet', name: 'тихая' }
   ];
+
+  function roomTitle(id) {
+    for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i].id === id) return CHANNELS[i].name;
+    return id || 'канал';
+  }
 
   function hueFor(str) {
     var h = 0;
@@ -1112,7 +1325,21 @@
       b.innerHTML = '<span class="ch-ico">' + ICON.volume + '</span><span class="ch-name"></span>';
       b.querySelector('.ch-name').textContent = c.name;
       b.addEventListener('click', function () {
-        if (!active) toast('Ты в канале «' + ROOM_NAME + '». Ссылку на другой канал даёт тот, кто запускал сервер');
+        if (active) return;
+        if (!MY_LOGIN) { toast('Сначала войди — тогда сможешь ходить по каналам'); openGate('login'); return; }
+        toast('Перехожу в «' + c.name + '»…');
+        authFetch('/room', { room: c.id }, TOKEN).then(function (data) {
+          applyAuth({ token: data.token, login: data.login, name: data.name, room: c.id });
+          ROOM_NAME = c.id;
+          switchRoom();
+        }).catch(function (e) {
+          if (String(e.message || e).indexOf('Пропуск') !== -1) {
+            forgetSession();
+            openGate('login', 'Пропуск не подошёл — войди заново');
+          } else {
+            toast(e.message || 'Не удалось перейти в канал');
+          }
+        });
       });
       host.appendChild(b);
       if (active) {
@@ -1144,7 +1371,7 @@
 
   function renderStageHead() {
     $('#chHash').hidden = false;
-    $('#chName').textContent = ROOM_NAME;
+    $('#chName').textContent = roomTitle(ROOM_NAME);
     var n = people().length;
     $('#liveBadge').textContent = state.connected ? n + ' в эфире' : 'подключение…';
     $('#meStatus').textContent = state.connected ? 'в эфире' : 'подключение…';
@@ -1365,7 +1592,7 @@
     if (!messages.length) {
       var hint = document.createElement('div');
       hint.style.cssText = 'color:var(--faint);font-size:12.5px;line-height:1.5;padding:4px 2px';
-      hint.textContent = 'Чат канала. Сообщения видят все, кто сейчас в «' + ROOM_NAME + '».';
+      hint.textContent = 'Чат канала. Сообщения видят все, кто сейчас в «' + roomTitle(ROOM_NAME) + '».';
       list.appendChild(hint);
       return;
     }
@@ -1420,7 +1647,7 @@
     ev.stopPropagation(); closePop();
     pop.innerHTML =
       '<div class="pop-head"><b>Подключение</b></div>' +
-      '<p>Сервер: <b>' + esc(SERVER_URL) + '</b><br>Канал: <b>' + esc(ROOM_NAME) + '</b><br>Ты: <b>' + esc(MY_NAME) + '</b><br>Участников: <b>' + people().length + '</b></p>' +
+      '<p>Сервер: <b>' + esc(SERVER_URL) + '</b><br>Канал: <b>' + esc(roomTitle(ROOM_NAME)) + '</b><br>Ты: <b>' + esc(MY_NAME) + '</b><br>Участников: <b>' + people().length + '</b></p>' +
       '<p style="margin-top:8px">Звук и экран идут через медиасервер LiveKit на ПК хоста. Страница открывается по одноразовой ссылке с токеном.</p>';
     var r = ev.currentTarget.getBoundingClientRect();
     placePop(r.left + r.width / 2, r.bottom);
@@ -1433,7 +1660,7 @@
     pop.innerHTML =
       '<div class="pop-head">' +
         '<span class="mini-av big" style="--h:' + hueFor(id) + '">' + esc(initialsOf(p.name || id)) + '</span>' +
-        '<div><b>' + esc(p.name || id) + '</b><small>в канале «' + esc(ROOM_NAME) + '»</small></div>' +
+        '<div><b>' + esc(p.name || id) + '</b><small>в канале «' + esc(roomTitle(ROOM_NAME)) + '»</small></div>' +
       '</div>' +
       '<label class="slider"><span>Громкость <b id="volVal">' + vol + '%</b></span>' +
       '<input type="range" id="volRange" min="0" max="100" step="5" value="' + vol + '"></label>' +
@@ -1501,9 +1728,8 @@
   function connect() {
     if (!TOKEN) {
       $('#empty').hidden = false; $('#people').hidden = true; $('#screenTile').hidden = true;
-      $('#empty').querySelector('h2').textContent = 'Нужна ссылка-приглашение';
-      $('#empty').querySelector('p').textContent = 'Открой ссылку, которую дал хост: в ней токен доступа к каналу.';
       state.connected = false; renderStageHead(); syncControls();
+      openGate('login');
       return;
     }
     room = new Room({ adaptiveStream: true, dynacast: true });
@@ -1511,12 +1737,14 @@
     room.on(RoomEvent.Connected, function () {
       state.connected = true;
       state.muted = !(settings.mode === 'open');
+      closeGate();
       rebuildAll();
       applyMic();
       syncControls();
-      toast('Подключился к «' + ROOM_NAME + '»');
+      toast('Подключился к «' + roomTitle(ROOM_NAME) + '»');
     });
     room.on(RoomEvent.Disconnected, function () {
+      if (state.switching) return;          // сами переходим в другой канал — ругаться не надо
       state.connected = false;
       state.speakers = {}; state.screenIdent = null; state.screenBy = null;
       showScreen(false);
@@ -1590,8 +1818,16 @@
     room.connect(SERVER_URL, TOKEN).catch(function (e) {
       state.connected = false;
       $('#liveBadge').textContent = 'нет соединения';
-      toast('Не удалось подключиться к серверу: ' + ((e && e.message) || e));
       syncControls();
+      var text = String((e && e.message) || e);
+      // Пропуск мог устареть или ключ на сервере сменили — тогда просто просим войти заново.
+      if (MY_LOGIN && /unauthor|invalid|forbidden|401|403|token|expired|permission/i.test(text)) {
+        forgetSession();
+        rebuildAll();
+        openGate('login', 'Пропуск больше не подходит — войди заново');
+        return;
+      }
+      toast('Не удалось подключиться к серверу: ' + text);
     });
   }
 
@@ -1668,15 +1904,24 @@
 
   window.addEventListener('beforeunload', function () { if (room) { try { room.disconnect(); } catch (e) {} } });
 
+  /* ── вход: кнопки и клавиши ──────────────────────── */
+
+  $('#gateForm').addEventListener('submit', submitGate);
+  $$('.gate-tab').forEach(function (b) {
+    b.addEventListener('click', function () { openGate(b.dataset.tab); });
+  });
+  var outBtn = $('#logoutBtn');
+  if (outBtn) outBtn.addEventListener('click', logout);
+
   /* ── init ────────────────────────────────────────── */
 
   showScreen(false);
   renderChat(false);
+  paintMe();
   renderStageHead();
   syncControls();
-  connect();
+  connect();                 // без пропуска сам откроет экран входа
 })();
-
 </script>
 </body>
 </html>
