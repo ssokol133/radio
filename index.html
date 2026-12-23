@@ -933,6 +933,13 @@
   .gate-hint { margin: 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
 </style>
 <script src="livekit-client.umd.min.js"></script>
+<script>
+  // Медиатека едет отдельным файлом и иногда не успевает загрузиться. Один раз пробуем ещё —
+  // иначе страница останется без звука и покажет только «не догрузилась».
+  if (!window.LivekitClient) {
+    document.write('<script src="livekit-client.umd.min.js?retry=' + Date.now() + '"><\/script>');
+  }
+</script>
 
 <div class="app" id="app">
   <nav class="rail" aria-label="Пространства">
@@ -1125,6 +1132,19 @@
   };
 
   var LK = window.LivekitClient;
+  // Медиатека едет отдельным файлом. Если он не догрузился (слабый интернет, обрыв),
+  // страница раньше падала молча с непонятной ошибкой — теперь говорит об этом прямо.
+  if (!LK) {
+    var gateEl = document.getElementById('gate');
+    var noteEl = document.getElementById('gateNote');
+    if (gateEl) gateEl.hidden = false;
+    if (noteEl) {
+      noteEl.hidden = false;
+      noteEl.textContent = 'Страница не догрузилась — обнови её (Ctrl+Shift+R). Если не поможет, проверь интернет.';
+      noteEl.classList.add('bad');
+    }
+    return;
+  }
   var Room = LK.Room, RoomEvent = LK.RoomEvent, Track = LK.Track;
 
   function decodeToken(tok) {
