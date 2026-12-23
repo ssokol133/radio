@@ -1518,6 +1518,7 @@
           <button class="bind-key" type="button" data-bind="leave"></button>
         </div>
       </div>
+      <p class="hint">Кроме клавиш подойдут кнопки мыши: нажатие колеса и боковые (назад и вперёд). Левая и правая остаются браузеру — ими нажимают всё остальное.</p>
     </fieldset>
     <div class="modal-foot">
       <button class="btn ghost" id="setCancel" type="button">Отмена</button>
@@ -2169,6 +2170,11 @@
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
   }
+
+  // Клавиши по умолчанию: M — микрофон, D — наушники, пробел — передача,
+  // S — экран, L — выйти из канала. Объявлены здесь, до чтения настроек: ниже их
+  // используют для подстановки, а var всплывает пустым, если объявить позже.
+  var DEFAULT_KEYS = { mic: 'KeyM', deaf: 'KeyD', ptt: 'Space', screen: 'KeyS', leave: 'KeyL' };
 
   // Настройки помним на этом устройстве: тема, режим микрофона, фильтры, свои горячие клавиши.
   var settings = Object.assign({
@@ -3254,17 +3260,34 @@
 
   /* ── settings: тема и горячие клавиши ────────────── */
 
-  // Клавиши по умолчанию: M — микрофон, D — наушники, пробел — передача,
-  // S — экран, L — выйти из канала. Любую можно поменять в настройках.
-  var DEFAULT_KEYS = { mic: 'KeyM', deaf: 'KeyD', ptt: 'Space', screen: 'KeyS', leave: 'KeyL' };
   var BIND_NAMES = { mic: 'микрофон', deaf: 'наушники', ptt: 'передачу', screen: 'экран', leave: 'выход из канала' };
   var BIND_ROWS = ['mic', 'deaf', 'ptt', 'screen', 'leave'];
   var capturing = '';         // какой бинд сейчас ловит нажатие
   var filtersBefore = '';     // снимок фильтров на момент открытия окна
 
+  // На действие можно посадить не только клавишу, но и кнопку мыши. Левая (0) и правая (2)
+  // остаются браузеру: ими нажимают всё подряд. Берём нажатие колеса (1) и боковые (3, 4).
+  var MOUSE_BUTTONS = [1, 3, 4];
+  function isMouseCode(code) { return /^Mouse[0-9]+$/.test(String(code || '')); }
+  function mouseLabel(code) {
+    var b = parseInt(String(code).slice(5), 10);
+    if (b === 1) return 'Колесо мыши';
+    if (b === 3) return 'Мышь: назад';
+    if (b === 4) return 'Мышь: вперёд';
+    return 'Мышь ' + (b + 1);
+  }
+  // Какой бинд висит на этой кнопке мыши ('' — ничей).
+  function mouseBind(button) {
+    var code = 'Mouse' + button;
+    var k = settings.keys;
+    for (var i = 0; i < BIND_ROWS.length; i++) if (k[BIND_ROWS[i]] === code) return BIND_ROWS[i];
+    return '';
+  }
+
   function keyLabel(code) {
     var c = String(code || '');
     if (!c) return '—';
+    if (isMouseCode(c)) return mouseLabel(c);
     if (c === 'Space') return 'Пробел';
     if (c === 'Escape') return 'Esc';
     var named = {
@@ -3287,7 +3310,7 @@
   function paintBinds() {
     $$('#binds .bind-key').forEach(function (b) {
       var which = b.dataset.bind;
-      b.textContent = capturing === which ? 'нажми клавишу…' : keyLabel(settings.keys[which]);
+      b.textContent = capturing === which ? 'жми клавишу или мышь…' : keyLabel(settings.keys[which]);
       b.classList.toggle('waiting', capturing === which);
     });
   }
@@ -4403,54 +4426,106 @@
 
   document.addEventListener('pointerdown', function (e) { if (!pop.hidden && !pop.contains(e.target)) closePop(); });
 
+  // Что делает бинд: «нажал» и «отпустил». Клавиши и кнопки мыши ходят через одно и то же,
+  // поэтому поведение у них одинаковое.
+  function bindDown(which) {
+    if (which === 'mic') toggleMic();
+    else if (which === 'deaf') toggleDeafen();
+    else if (which === 'screen') { if (state.connected) toggleScreen(); }
+    else if (which === 'leave') { if (state.connected) leaveToHome(); }
+    else if (which === 'ptt' && settings.mode === 'ptt' && state.connected && !state.pttHeld) {
+      // В режиме рации микрофон в покое заперт. Пока держишь кнопку, он открыт:
+      // без этого передача молчала бы (muted так и оставался бы включённым).
+      state.pttHeld = true;
+      if (!state.deafened) state.muted = false;
+      applyMic(); syncControls(); renderChannels();
+    }
+  }
+  function bindUp(which) {
+    if (which === 'ptt' && state.pttHeld) releasePtt();
+  }
+  // Отпустили кнопку передачи (или окно потеряло фокус, или нажали Esc) — снова запираем микрофон.
+  function releasePtt() {
+    if (!state.pttHeld) return;
+    state.pttHeld = false;
+    if (settings.mode === 'ptt') state.muted = true;
+    applyMic(); syncControls(); renderChannels();
+  }
+
+  // Запомнить нажатое для бинда — и клавишу, и кнопку мыши.
+  function takeBind(code) {
+    var which = capturing;
+    capturing = '';
+    var taken = BIND_ROWS.some(function (k) { return k !== which && settings.keys[k] === code; });
+    if (taken) {
+      toast(keyLabel(code) + ' уже занято другим действием');
+      paintBinds();
+      return;
+    }
+    settings.keys[which] = code;
+    LS.set('radio.settings', settings);
+    paintBinds();
+    toast(keyLabel(code) + ' — ' + BIND_NAMES[which]);
+  }
+
   document.addEventListener('keydown', function (e) {
     var tag = (e.target && e.target.tagName) || '';
     if (capturing) {
       // Ловим клавишу для бинда: Esc — передумал, остальное — записываем.
       e.preventDefault();
       e.stopPropagation();
-      var which = capturing;
-      capturing = '';
-      if (e.code === 'Escape' && settings.keys[which] === 'Escape') { paintBinds(); return; }
-      if (e.code === 'Escape') { paintBinds(); return; }
-      var taken = BIND_ROWS.some(function (k) { return k !== which && settings.keys[k] === e.code; });
-      if (taken) {
-        toast('Клавиша ' + keyLabel(e.code) + ' уже занята другим действием');
-        paintBinds();
-        return;
-      }
-      settings.keys[which] = e.code;
-      LS.set('radio.settings', settings);
-      paintBinds();
-      toast('Клавиша ' + keyLabel(e.code) + ' — ' + BIND_NAMES[which]);
+      if (e.code === 'Escape') { capturing = ''; paintBinds(); return; }
+      takeBind(e.code);
       return;
     }
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     var k = settings.keys;
-    if (e.code === k.mic) toggleMic();
-    else if (e.code === k.deaf) toggleDeafen();
-    else if (e.code === k.screen) { if (state.connected) toggleScreen(); }
-    else if (e.code === k.leave) { if (state.connected) leaveToHome(); }
-    else if (e.code === k.ptt) {
-      if (settings.mode === 'ptt' && state.connected) {
-        e.preventDefault();
-        if (!state.pttHeld) { state.pttHeld = true; applyMic(); syncControls(); }
-      }
-    } else if (e.code === 'Escape') {
+    var hit = '';
+    for (var i = 0; i < BIND_ROWS.length; i++) if (k[BIND_ROWS[i]] === e.code) { hit = BIND_ROWS[i]; break; }
+    if (hit) {
+      if (hit === 'ptt' && settings.mode === 'ptt' && state.connected) e.preventDefault();
+      bindDown(hit);
+      return;
+    }
+    if (e.code === 'Escape') {
       closePop(); closeSettings(); closeDrawers();
       if (!$('#profile').hidden) closeProfile();
       if (!$('#friends').hidden) closeFriends();
       if (!$('#admin').hidden) closeAdmin();
       if (!$('#invite').hidden) closeInvite();
-      if (state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
+      releasePtt();
     }
   });
   document.addEventListener('keyup', function (e) {
-    if (e.code === settings.keys.ptt && state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
+    var k = settings.keys;
+    for (var i = 0; i < BIND_ROWS.length; i++) if (k[BIND_ROWS[i]] === e.code) { bindUp(BIND_ROWS[i]); return; }
   });
-  window.addEventListener('blur', function () {
-    if (state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
-  });
+
+  // Мышь: пока идёт ловля бинда — записываем кнопку, иначе исполняем то, что на ней висит.
+  // Слушаем в перехвате и глушим событие, иначе колесо вручит автопрокрутку, а боковые
+  // кнопки уведут браузер назад или вперёд по истории.
+  function mouseBindEvent(e) {
+    if (MOUSE_BUTTONS.indexOf(e.button) === -1) return '';
+    if (capturing) {
+      e.preventDefault(); e.stopPropagation();
+      takeBind('Mouse' + e.button);
+      return '';
+    }
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return '';
+    var act = mouseBind(e.button);
+    if (act) { e.preventDefault(); e.stopPropagation(); }
+    return act;
+  }
+  document.addEventListener('mousedown', function (e) { var act = mouseBindEvent(e); if (act) bindDown(act); }, true);
+  document.addEventListener('mouseup', function (e) { var act = mouseBindEvent(e); if (act) bindUp(act); }, true);
+  // Средняя кнопка ещё и вставляет выделенное, а на ссылке открывает вкладку — гасим отдельно.
+  document.addEventListener('auxclick', function (e) {
+    if (capturing || !mouseBind(e.button)) return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+
+  window.addEventListener('blur', function () { releasePtt(); });
 
   // Кнопки биндов: нажал — слушаем следующую клавишу.
   $('#binds').addEventListener('click', function (e) {
@@ -4458,7 +4533,7 @@
     if (!b) return;
     capturing = capturing === b.dataset.bind ? '' : b.dataset.bind;
     paintBinds();
-    if (capturing) toast('Нажми клавишу для «' + BIND_NAMES[capturing] + '»');
+    if (capturing) toast('Нажми клавишу или кнопку мыши для «' + BIND_NAMES[capturing] + '»');
   });
 
   $('#composer').addEventListener('submit', function (e) {
