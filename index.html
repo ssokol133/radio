@@ -106,11 +106,14 @@
   .app {
     height: 100%;
     display: grid;
-    grid-template-columns: 74px 252px minmax(0, 1fr) 340px;
+    /* колонки: рейка, каналы, сцена, «в сети / не в сети». Чат — не колонка, а панель
+       поверх правой части: выезжает по нажатию на текстовый канал и уезжает обратно. */
+    grid-template-columns: 74px 252px minmax(0, 1fr) 264px;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 18px;
     overflow: hidden;
+    position: relative;
     box-shadow: var(--shadow);
   }
 
@@ -126,11 +129,11 @@
     overflow-y: auto;
   }
   .rail-brand {
-    width: 44px; height: 44px;
-    border-radius: 14px;
+    width: 36px; height: 36px;
+    border-radius: 11px;
     background: var(--brand-plate);
     display: grid; place-items: center;
-    padding: 5px 7px;
+    padding: 4px 5px;
     overflow: hidden;
     box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .7);
     margin-bottom: 6px;
@@ -183,14 +186,14 @@
   }
   /* ——— 1TALK ——— */
   .brand-av {
-    width: 52px;
-    height: 52px;
+    width: 40px;
+    height: 40px;
     flex: none;
-    border-radius: 14px;
+    border-radius: 12px;
     display: grid;
     place-items: center;
     overflow: hidden;
-    padding: 5px 8px;
+    padding: 4px 6px;
     /* Знак платформы белый на прозрачном: держим его на графитовой подложке,
        иначе на светлой теме он бы пропал. */
     background: var(--brand-plate);
@@ -238,14 +241,24 @@
   .side-scroll { flex: 1; overflow-y: auto; padding: 12px 10px 18px; min-height: 0; }
 
   /* ── люди: кто в сети, кто нет ─────────────────────── */
-  .ppl {
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: 46%;
+  /* Правая колонка целиком: в сети / не в сети — как в Discord. Чат выезжает поверх неё. */
+  .members {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--line);
+    min-height: 0;
+    min-width: 0;
+    background: var(--panel2);
+    border-left: 1px solid var(--line);
+    overflow: hidden;
   }
+  .ppl {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ppl[hidden] { display: none; }
+  .members[hidden] { display: none; }
   .ppl-head { flex: none; display: flex; align-items: center; gap: 7px; padding: 10px 10px 8px 16px; }
   .ppl-head .cat { padding: 0; white-space: nowrap; }
   .ppl-num { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
@@ -281,6 +294,81 @@
   }
   .ppl-row:hover .ppl-act, .ppl-act:focus-visible { opacity: 1; }
   .ppl-act:hover { color: var(--accent); background: var(--panel); }
+
+  /* ── бейджи ────────────────────────────────────────── */
+  /* Значки, которые человек закрепил в профиле. Маленькие — в списках и на плитке
+     голосового канала, крупные — в профиле и в карточке человека. */
+  .bdg {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 17px; height: 17px;
+    border-radius: 5px;
+    background: var(--bdg-bg, var(--panel3));
+    color: var(--bdg-fg, var(--dim));
+    box-shadow: inset 0 0 0 1px var(--bdg-line, rgba(255, 255, 255, .07));
+    vertical-align: -3px;
+  }
+  .bdg svg, .bdg img { width: 11px; height: 11px; display: block; }
+  .bdg img { object-fit: contain; }
+  .bdg-sm { width: 15px; height: 15px; border-radius: 5px; margin-left: 4px; }
+  .bdg-sm svg, .bdg-sm img { width: 10px; height: 10px; }
+  .bdg-lg { width: 30px; height: 30px; border-radius: 9px; }
+  .bdg-lg svg, .bdg-lg img { width: 19px; height: 19px; }
+  /* у каждого значка свой цвет — так их видно и в светлой теме */
+  .bdg-gamepad { --bdg-bg: rgba(91, 219, 219, .16); --bdg-fg: #2f9c9c; --bdg-line: rgba(91, 219, 219, .3); }
+  .bdg-gamepad2 { --bdg-bg: rgba(91, 219, 219, .26); --bdg-fg: #1f7f8c; --bdg-line: rgba(91, 219, 219, .45); }
+  .bdg-joystick { --bdg-bg: rgba(122, 162, 255, .16); --bdg-fg: #4a72d8; --bdg-line: rgba(122, 162, 255, .32); }
+  .bdg-keyboard { --bdg-bg: rgba(150, 160, 175, .18); --bdg-fg: #5d6875; --bdg-line: rgba(150, 160, 175, .3); }
+  .bdg-mouse { --bdg-bg: rgba(150, 160, 175, .18); --bdg-fg: #5d6875; --bdg-line: rgba(150, 160, 175, .3); }
+  .bdg-headset { --bdg-bg: rgba(178, 132, 255, .16); --bdg-fg: #7a52cc; --bdg-line: rgba(178, 132, 255, .32); }
+  .bdg-crown { --bdg-bg: rgba(255, 199, 89, .18); --bdg-fg: #b8860b; --bdg-line: rgba(255, 199, 89, .35); }
+  .bdg-star { --bdg-bg: rgba(255, 214, 102, .18); --bdg-fg: #c99a06; --bdg-line: rgba(255, 214, 102, .35); }
+  .bdg-flame { --bdg-bg: rgba(255, 122, 89, .16); --bdg-fg: #d2521f; --bdg-line: rgba(255, 122, 89, .32); }
+  .bdg-trophy { --bdg-bg: rgba(255, 186, 73, .18); --bdg-fg: #b07a12; --bdg-line: rgba(255, 186, 73, .34); }
+  .bdg-rocket { --bdg-bg: rgba(120, 200, 255, .16); --bdg-fg: #2b7fb8; --bdg-line: rgba(120, 200, 255, .32); }
+  .bdg-shield { --bdg-bg: rgba(120, 210, 160, .16); --bdg-fg: #2c8558; --bdg-line: rgba(120, 210, 160, .32); }
+  .bdg-cards { --bdg-bg: rgba(255, 255, 255, .1); --bdg-fg: #444; --bdg-line: rgba(160, 160, 160, .3); }
+  .bdg-note { --bdg-bg: rgba(230, 130, 200, .16); --bdg-fg: #b04a8a; --bdg-line: rgba(230, 130, 200, .32); }
+  html[data-theme="dark"] .bdg-gamepad { --bdg-fg: #7fe3e3; }
+  html[data-theme="dark"] .bdg-gamepad2 { --bdg-fg: #a8f0f0; }
+  html[data-theme="dark"] .bdg-joystick { --bdg-fg: #a8c2ff; }
+  html[data-theme="dark"] .bdg-keyboard { --bdg-fg: #c3cbd6; }
+  html[data-theme="dark"] .bdg-mouse { --bdg-fg: #c3cbd6; }
+  html[data-theme="dark"] .bdg-headset { --bdg-fg: #cbb2ff; }
+  html[data-theme="dark"] .bdg-crown { --bdg-fg: #ffd98a; }
+  html[data-theme="dark"] .bdg-star { --bdg-fg: #ffe08a; }
+  html[data-theme="dark"] .bdg-flame { --bdg-fg: #ff9d78; }
+  html[data-theme="dark"] .bdg-trophy { --bdg-fg: #ffcb7a; }
+  html[data-theme="dark"] .bdg-rocket { --bdg-fg: #9ad4ff; }
+  html[data-theme="dark"] .bdg-shield { --bdg-fg: #8fe0b4; }
+  html[data-theme="dark"] .bdg-cards { --bdg-bg: rgba(255, 255, 255, .14); --bdg-fg: #f0f0f0; }
+  html[data-theme="dark"] .bdg-note { --bdg-fg: #f0a6d6; }
+  .tile-badges { display: inline-flex; gap: 3px; margin-left: 5px; }
+  .tile-badges:empty { display: none; }
+  .pop-badges {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 9px 10px; margin: 2px 0 4px;
+    border: 1px solid var(--line); border-radius: 11px; background: var(--panel3);
+  }
+  /* выбор значков в профиле */
+  .pf-badges-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .pf-badges-num { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+  .pf-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; }
+  .bdg-pick {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 8px 4px 6px;
+    border: 1px solid var(--line); border-radius: 11px;
+    background: var(--panel2); color: var(--faint);
+    font: inherit; font-size: 9.5px; cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .bdg-pick small { font-size: 9.5px; line-height: 1.15; text-align: center; color: var(--faint); }
+  .bdg-pick:hover { border-color: var(--line2); background: var(--panel3); }
+  .bdg-pick.on { border-color: var(--accent); background: var(--tint); }
+  .bdg-pick.on small { color: var(--fg); }
+  .pf-badges-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; min-height: 30px; }
+  .pf-badges-none { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
 
   .cat {
     font-family: var(--font-mono);
@@ -648,13 +736,24 @@
   .bar-hint.live { color: var(--live); border-color: var(--live); background: var(--live-tint); border-style: solid; }
 
   /* ── chat ──────────────────────────────────────────── */
+  /* Чат — выезжающая панель справа, поверх колонки «в сети / не в сети»: нажал на
+     текстовый канал — выехал, нажал ещё раз — свернулся, и снова видно, кто где. */
   .chat {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-left: 1px solid var(--line);
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 340px;
+    max-width: 92vw;
+    z-index: 24;
+    transform: translateX(106%);
+    transition: transform .3s var(--ease-air);
+    border-left: 1px solid var(--line2);
+    box-shadow: -18px 0 44px -26px rgba(0, 0, 0, .55);
     background: var(--panel2);
   }
+  .chat.open { transform: none; }
   .chat-head {
     flex: none;
     height: 60px;
@@ -909,34 +1008,19 @@
   .btn.ghost:hover { color: var(--fg); }
 
   .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(3, 6, 8, .55); }
-  /* Чат закрыт на широком экране: колонка убирается совсем, а не просто уезжает */
-  @media (min-width: 1181px) {
-    .app.no-chat { grid-template-columns: 74px 252px minmax(0, 1fr); }
-    .app.no-chat .chat { display: none; }
-  }
   .only-sm { display: none !important; }
+  .only-xs { display: none !important; }
 
   /* ── responsive ────────────────────────────────────── */
   @media (max-width: 1180px) {
-    .app { grid-template-columns: 74px 244px minmax(0, 1fr); }
+    .app { grid-template-columns: 74px 244px minmax(0, 1fr) 226px; }
     .only-sm { display: grid !important; }
-    .chat {
-      position: fixed;
-      top: 0; bottom: 0; right: 0;
-      width: min(370px, 90vw);
-      z-index: 40;
-      transform: translateX(105%);
-      transition: transform .22s ease;
-      border-left: 1px solid var(--line2);
-      box-shadow: var(--shadow);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      background: var(--panel2);
-    }
-    .chat.open { transform: none; }
   }
   @media (max-width: 900px) {
     .app { grid-template-columns: minmax(0, 1fr); }
+    .only-xs { display: grid !important; }
     .rail { display: none; }
+    /* на узком окне и каналы, и люди — выезжающие панели, а чат ложится поверх */
     .side {
       position: fixed;
       top: 0; bottom: 0; left: 0;
@@ -949,6 +1033,19 @@
       box-shadow: var(--shadow);
     }
     .side.open { transform: none; }
+    .members {
+      position: fixed;
+      top: 0; bottom: 0; right: 0;
+      width: min(290px, 88vw);
+      z-index: 40;
+      transform: translateX(105%);
+      transition: transform .22s ease;
+      background: var(--panel2);
+      border-left: 1px solid var(--line2);
+      box-shadow: var(--shadow);
+    }
+    .members.open { transform: none; }
+    .chat { width: min(370px, 92vw); z-index: 44; }
     .stage-main { padding: 10px; gap: 10px; }
     .screen { max-width: none; }
     .people { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
@@ -1129,7 +1226,7 @@
   .home[hidden] { display: none; }
   .home-inner { max-width: 1080px; margin: 0 auto; padding: 26px 22px 40px; display: flex; flex-direction: column; gap: 18px; }
   .home-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .home-logo { width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--brand-plate); padding: 5px; display: flex; }
+  .home-logo { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--brand-plate); padding: 4px; display: flex; }
   .home-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .home-title { display: flex; flex-direction: column; min-width: 0; }
   .home-title b { font-size: 19px; font-weight: 700; letter-spacing: .2px; }
@@ -1334,7 +1431,7 @@
     </div>
     <div class="side-head">
       <div>
-        <div class="side-name">друзья <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="side-name" id="sideName">1TALK</div>
         <div class="side-sub" id="onlineSub">0 в сети</div>
       </div>
       <button class="icon-btn" id="inviteBtn" type="button" title="Ссылка-приглашение" aria-label="Скопировать ссылку-приглашение">
@@ -1342,17 +1439,6 @@
       </button>
     </div>
     <div class="side-scroll" id="channelList"></div>
-
-    <!-- Кто в сети, кто нет: отсюда же можно написать, позвать в друзья, закрыть путь -->
-    <div class="ppl" id="pplBlock" hidden>
-      <div class="ppl-head">
-        <span class="cat">Люди</span>
-        <span class="ppl-num" id="pplNum">—</span>
-        <input class="ppl-search" id="pplSearch" type="search" placeholder="поиск" maxlength="24"
-               aria-label="Поиск людей по имени или логину" autocomplete="off">
-      </div>
-      <div class="ppl-list" id="peopleList"></div>
-    </div>
 
     <div class="me">
       <div class="mini-av big" id="meAv" style="--h:38">Т</div>
@@ -1382,6 +1468,9 @@
         <button class="chip-demo" id="demoBtn" type="button">сервер</button>
         <button class="icon-btn only-sm" id="channelsToggle" type="button" aria-label="Каналы">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+        <button class="icon-btn only-xs" id="membersToggle" type="button" aria-label="Кто в сети">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.8a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.2V20"/><circle cx="9.5" cy="7.6" r="3.4"/><path d="M21 20v-1.8a3.6 3.6 0 0 0-2.7-3.5M16.4 4.4a3.6 3.6 0 0 1 0 6.9"/></svg>
         </button>
         <button class="icon-btn only-sm" id="chatToggle" type="button" aria-label="Чат">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg>
@@ -1420,6 +1509,19 @@
       <div class="bar-hint" id="ptpHint">микрофон открыт</div>
     </div>
   </main>
+
+  <!-- Кто в сети, кто нет — правая колонка. Чат выезжает поверх неё. -->
+  <aside class="members" id="members" aria-label="Кто в сети">
+    <div class="ppl" id="pplBlock" hidden>
+      <div class="ppl-head">
+        <span class="cat">Люди</span>
+        <span class="ppl-num" id="pplNum">—</span>
+        <input class="ppl-search" id="pplSearch" type="search" placeholder="поиск" maxlength="24"
+               aria-label="Поиск людей по имени или логину" autocomplete="off">
+      </div>
+      <div class="ppl-list" id="peopleList"></div>
+    </div>
+  </aside>
 
   <aside class="chat" id="chat" aria-label="Текстовый чат">
     <header class="chat-head">
@@ -1481,7 +1583,7 @@
       <section class="home-sec">
         <h2 class="home-h">Куда подключиться</h2>
         <div class="home-spaces" id="homeSpaces"></div>
-        <h2 class="home-h">Друзья</h2>
+        <h2 class="home-h">Личные сообщения</h2>
         <div class="ppl-list home-list" id="homeFriends"></div>
       </section>
       <section class="home-sec">
@@ -1640,6 +1742,7 @@
         <input type="file" id="pfFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
         <button class="btn ghost sm" id="pfUpload" type="button">Сменить аватар</button>
         <small class="pf-hint">PNG, JPG, GIF или WebP до 1,5 МБ</small>
+        <div class="pf-badges-row" id="pfBadgesPreview" title="Закреплённые значки — их видят все"></div>
       </div>
     </div>
     <div class="field">
@@ -1661,6 +1764,14 @@
         <div class="pf-swatches" id="pfSwatches"></div>
         <input type="color" id="pfColor" aria-label="Свой цвет">
       </div>
+    </div>
+    <div class="field">
+      <div class="pf-badges-head">
+        <span class="field-label">закреплённые значки</span>
+        <span class="pf-badges-num" id="pfBadgesNum">0 из 4</span>
+      </div>
+      <div class="pf-badges" id="pfBadges"></div>
+      <small class="pf-hint">Выбери до четырёх — их видно в профиле, в карточке и в голосовом канале рядом с ником.</small>
     </div>
     <label class="field">
       <span class="field-label">о себе</span>
@@ -2178,6 +2289,87 @@
     smile: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/></svg>'
   };
 
+  // Бейджи: значки, которые человек закрепляет у себя в профиле. Держатся они на службе
+  // (поле badges), а рисуются здесь — глифы свои, чтобы не тянуть картинки на каждый значок.
+  // Список тот же, что BADGE_IDS в auth.py: служба не пропустит чужой значок.
+  var BADGES = {
+    gamepad: {
+      name: 'Геймпад',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 7h8.8a4.6 4.6 0 0 1 4.5 5.5l-.9 4.2a2.3 2.3 0 0 1-4.1 1.1L14.7 16H9.3L8.1 17.8a2.3 2.3 0 0 1-4.1-1.1l-.9-4.2A4.6 4.6 0 0 1 7.6 7Z"/><path d="M8 10.6v3M6.5 12.1h3"/><circle cx="15.6" cy="11" r=".95" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.4" r=".95" fill="currentColor" stroke="none"/></svg>'
+    },
+    gamepad2: {
+      name: 'Геймпад PRO',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.6 6.4h8.8A5.1 5.1 0 0 1 21.5 12l-.9 4.4a2.6 2.6 0 0 1-4.6 1.2L14.9 16H9.1l-1.1 1.6a2.6 2.6 0 0 1-4.6-1.2L2.5 12A5.1 5.1 0 0 1 7.6 6.4Zm.8 4.3a.85.85 0 0 0-.85.85v.65h-.65a.85.85 0 0 0 0 1.7h.65v.65a.85.85 0 0 0 1.7 0v-.65h.65a.85.85 0 0 0 0-1.7h-.65v-.65a.85.85 0 0 0-.85-.85Zm5.9.2a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Zm2.2 2.6a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z"/></svg>'
+    },
+    joystick: {
+      name: 'Джойстик',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.6" r="3.1"/><rect x="11.1" y="8" width="1.8" height="6.2" rx=".9"/><path d="M5 20.4c0-3.2 3.1-5.6 7-5.6s7 2.4 7 5.6a.9.9 0 0 1-.9.9H5.9a.9.9 0 0 1-.9-.9Z"/></svg>'
+    },
+    keyboard: {
+      name: 'Клавиатура',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="6" width="19.2" height="12" rx="2.4"/><path d="M6.4 10h.01M10 10h.01M13.6 10h.01M17.2 10h.01M8 14.2h8"/></svg>'
+    },
+    mouse: {
+      name: 'Мышка',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6.4" y="2.8" width="11.2" height="18.4" rx="5.6"/><path d="M12 6.4v3.6"/></svg>'
+    },
+    headset: {
+      name: 'Гарнитура',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 14v-2a7.8 7.8 0 0 1 15.6 0v2"/><rect x="2.9" y="13.2" width="4.2" height="6.6" rx="1.7" fill="currentColor"/><rect x="16.9" y="13.2" width="4.2" height="6.6" rx="1.7" fill="currentColor"/><path d="M19 19.6c0 1.1-1.3 1.9-2.9 1.9h-2.4"/></svg>'
+    },
+    crown: {
+      name: 'Корона',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.9 7.9 7.5 11.4 12 4.6l4.5 6.8 4.6-3.5-1.8 10.6a1 1 0 0 1-1 .8H5.7a1 1 0 0 1-1-.8L2.9 7.9Z"/></svg>'
+    },
+    star: {
+      name: 'Звезда',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9 2.9-6Z"/></svg>'
+    },
+    flame: {
+      name: 'Пламя',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.4 2.2c.5 2.7-.6 4.6-2.3 6.3-1.5 1.5-3.7 3.4-3.7 6.6A6.7 6.7 0 0 0 14.2 21.8c4 0 6.8-2.9 6.8-6.7 0-4.9-3.8-7.5-4.8-12.1-.2-.9-1.5-1.3-2.8-.8Z"/></svg>'
+    },
+    trophy: {
+      name: 'Кубок',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3.4h10v2.3h3.3v1.6c0 2.4-1.6 4.1-3.8 4.4a5.3 5.3 0 0 1-3.6 3v2.6h3.4a1 1 0 0 1 0 2H7.7a1 1 0 0 1 0-2H11v-2.6a5.3 5.3 0 0 1-3.7-3c-2.2-.3-3.7-2-3.7-4.4V5.7H7V3.4Zm0 4H5.4c0 1 .5 1.7 1.6 1.9V7.4Zm10 1.9c1-.2 1.6-.9 1.6-1.9H17v1.9Z"/></svg>'
+    },
+    rocket: {
+      name: 'Ракета',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.4 3.1c-3.8.1-7.3 1.7-9.8 4.2l-1 1-3.6.3a1 1 0 0 0-.7.3L3 11.4a.6.6 0 0 0 .3 1l3.2 1 1 3.2a.6.6 0 0 0 1 .3l2.5-2.4a1 1 0 0 0 .3-.7l.3-3.6 1-1c2.5-2.5 4.1-6 4.2-9.8a.8.8 0 0 0-.4-.3ZM14.9 9.5a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4ZM6.6 17.9c-1 .4-2.5 2.7-2.5 3.5 0 .5.4.6.6.6.8 0 3.1-1.5 3.5-2.5l-1.6-1.6Z"/></svg>'
+    },
+    shield: {
+      name: 'Щит',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4 4.4 5.5v5.9c0 4.7 3.2 8.8 7.6 10.4 4.4-1.6 7.6-5.7 7.6-10.4V5.5L12 2.4Z"/><path d="m8.3 11.9 2.6 2.6 4.8-5" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
+    cards: {
+      name: 'Карты',
+      svg: '<img src="badges/cards.png" alt="">'
+    },
+    note: {
+      name: 'Нота',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.2 18.3a3 3 0 1 1-2.1-2.8V5.4a1 1 0 0 1 .8-1l10-2a1 1 0 0 1 1.2 1v11.5a3 3 0 1 1-2.1-2.8V6L9.2 7.6v10.7Z"/></svg>'
+    }
+  };
+  var MAX_BADGES = 4;
+
+  function badgesOf(login) {
+    var u = DIRECTORY[login];
+    var list = (u && u.badges && u.badges.length) ? u.badges : [];
+    var out = [];
+    list.forEach(function (id) { if (BADGES[id] && out.indexOf(id) === -1) out.push(id); });
+    return out.slice(0, MAX_BADGES);
+  }
+
+  function badgeHtml(id, extra) {
+    var b = BADGES[id];
+    if (!b) return '';
+    return '<span class="bdg bdg-' + id + (extra ? ' ' + extra : '') + '" title="' + esc(b.name) + '">' + b.svg + '</span>';
+  }
+
+  function badgesHtml(login, extra) {
+    return badgesOf(login).map(function (id) { return badgeHtml(id, extra); }).join('');
+  }
+
   // Пространства (они же серверы): у каждого своё имя и свои каналы. Разметку держит
   // служба, страница показывает её целиком. Каналы храним ещё и плоским списком:
   // по нему ищется название канала, история чата и права.
@@ -2509,11 +2701,15 @@
     host.innerHTML = '';
     var space = currentSpace();
     var list = spaceChannels(ACTIVE_SPACE);
+    // Наверху сайдбара — имя открытого пространства, как название сервера в Discord.
+    // Ниже каналами правит категория «Голос», чтобы имя не повторялось дважды.
+    var head = $('#sideName');
+    if (head) head.textContent = space ? space.name : '1TALK';
     var cat = document.createElement('div');
     var mine = spaceMine(space);
     cat.className = 'cat' + (mine ? ' cat-row' : '');
     var catTxt = document.createElement('span');
-    catTxt.textContent = (space ? space.name : 'Голос');
+    catTxt.textContent = 'Голос';
     cat.appendChild(catTxt);
     if (mine) {
       var add = document.createElement('button');
@@ -2549,41 +2745,20 @@
 
     var cat2 = document.createElement('div');
     cat2.className = 'cat'; cat2.style.paddingTop = '16px'; cat2.textContent = 'Текст'; host.appendChild(cat2);
+    // Текстовый канал — это выключатель чата: нажали — чат выехал справа поверх списка
+    // «в сети / не в сети», нажали ещё раз — свернулся, и снова видно, кто где.
+    var chatOn = chatOpen();
     var t = document.createElement('button');
-    t.type = 'button'; t.className = 'ch' + (chatTarget.kind === 'room' ? ' active' : '');
+    t.type = 'button'; t.className = 'ch' + (chatOn && chatTarget.kind === 'room' ? ' active' : '');
     t.innerHTML = '<span class="ch-ico">' + ICON.hash + '</span><span class="ch-name"></span>';
     t.querySelector('.ch-name').textContent = roomTitle(ROOM_NAME);
-    t.title = 'Чат канала «' + roomTitle(ROOM_NAME) + '»';
-    t.addEventListener('click', function () { openRoomChat(); openChat(); $('#chatInput').focus(); });
+    t.title = chatOn ? 'Свернуть чат канала' : 'Чат канала «' + roomTitle(ROOM_NAME) + '»';
+    t.addEventListener('click', function () {
+      if (chatOpen() && chatTarget.kind === 'room') { closeChat(); return; }
+      openRoomChat(); openChat(); $('#chatInput').focus();
+    });
     host.appendChild(t);
 
-    var cat3 = document.createElement('div');
-    cat3.className = 'cat cat-row'; cat3.style.paddingTop = '16px';
-    var c3t = document.createElement('span'); c3t.textContent = 'Личные'; cat3.appendChild(c3t);
-    var fbtn = document.createElement('button');
-    fbtn.type = 'button'; fbtn.className = 'cat-add'; fbtn.title = 'Друзья'; fbtn.textContent = '+';
-    fbtn.addEventListener('click', openFriends);
-    cat3.appendChild(fbtn);
-    host.appendChild(cat3);
-    if (!MY_LOGIN) {
-      var h = document.createElement('div'); h.className = 'ch-empty'; h.textContent = 'После входа'; host.appendChild(h);
-    } else if (!FRIENDS.length) {
-      var h2 = document.createElement('button');
-      h2.type = 'button'; h2.className = 'ch ch-dm';
-      h2.innerHTML = '<span class="ch-ico">' + ICON.hash + '</span><span class="ch-name">добавить друзей</span>';
-      h2.addEventListener('click', openFriends);
-      host.appendChild(h2);
-    } else {
-      FRIENDS.forEach(function (f) {
-        var on = chatTarget.kind === 'dm' && chatTarget.peer === f.login;
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'ch ch-dm' + (on ? ' active' : '');
-        b.innerHTML = '<span class="mini-av" style="--h:' + hueOf(f.login) + '">' + avInner(f.login, f.name) + '</span><span class="ch-name"></span>' + (f.online ? '<span class="on-dot" title="в сети"></span>' : '');
-        b.querySelector('.ch-name').textContent = f.name || f.login;
-        b.addEventListener('click', function () { openDm(f.login); });
-        host.appendChild(b);
-      });
-    }
     syncSpeaking();
   }
 
@@ -2616,7 +2791,9 @@
   function renderPeople() {
     var block = $('#pplBlock');
     if (!block) return;
+    var mem = $('#members');
     block.hidden = !MY_LOGIN;
+    if (mem) mem.hidden = !MY_LOGIN;
     if (!MY_LOGIN) return;
     var host = $('#peopleList');
     var q = PPL_FILTER;
@@ -2668,12 +2845,12 @@
     row.dataset.login = u.me ? '' : u.login;
     row.innerHTML =
       '<span class="mini-av" style="--h:' + hueOf(u.login) + '">' + avInner(u.login, u.name) + '</span>' +
-      '<span class="ppl-info"><b></b><small></small></span>' +
+      '<span class="ppl-info"><b><span class="nm"></span>' + badgesHtml(u.login, 'bdg-sm') + '</b><small></small></span>' +
       (u.online ? '<span class="on-dot" title="в сети"></span>' : '') +
       (u.me ? '' :
         '<button type="button" class="ppl-act" data-ppl-dm="' + esc(u.login) + '" title="Написать сообщение">' + ICON_DM + '</button>' +
         '<button type="button" class="ppl-act" data-ppl-menu="' + esc(u.login) + '" title="Карточка: друзья, чёрный список">' + ICON_MORE + '</button>');
-    row.querySelector('.ppl-info b').textContent = u.me ? u.name + ' — это ты' : u.name;
+    row.querySelector('.ppl-info .nm').textContent = u.me ? u.name + ' — это ты' : u.name;
     var tail = u.online ? ' · в сети' : (lastSeen(u.last) ? ' · ' + lastSeen(u.last) : '');
     row.querySelector('.ppl-info small').textContent = '@' + u.login + tail;
     return row;
@@ -2686,11 +2863,13 @@
     var nm = u.name || login;
     var isFriend = friendOf(login), isBlocked = blockedOf(login);
     var when = u.online ? 'в сети' : (lastSeen(u.last) || 'не в сети');
+    var bdg = badgesHtml(login, 'bdg-lg');
     pop.innerHTML =
       '<div class="pop-head">' +
         '<span class="mini-av big" style="--h:' + hueOf(login) + '">' + avInner(login, nm) + '</span>' +
         '<div><b>' + esc(nm) + '</b><small>@' + esc(login) + ' · ' + esc(when) + '</small></div>' +
       '</div>' +
+      (bdg ? '<div class="pop-badges" title="Закреплённые значки">' + bdg + '</div>' : '') +
       (u.about ? '<p class="pop-about">' + esc(u.about) + '</p>' : '') +
       '<button class="pop-btn" id="pplDm" type="button">Написать сообщение</button>' +
       '<button class="pop-btn" id="pplFr" type="button">' + (isFriend ? 'Убрать из друзей' : 'Добавить в друзья') + '</button>' +
@@ -2744,7 +2923,7 @@
       b.dataset.id = p.identity;
       b.innerHTML =
         '<div class="avatar" style="--h:' + hueOf(p.identity) + '">' + avInner(p.identity, name) + '<div class="ring"></div></div>' +
-        '<div class="tile-row"><span class="tile-name"></span><span class="tile-icons"></span></div>' +
+        '<div class="tile-row"><span class="tile-name"></span><span class="tile-badges">' + badgesHtml(p.identity) + '</span><span class="tile-icons"></span></div>' +
         '<div class="bars"><i></i><i></i><i></i><i></i></div>';
       b.querySelector('.tile-name').textContent = name;
       b.addEventListener('click', function (ev) {
@@ -2900,13 +3079,18 @@
     });
   }
 
+  // Качество показа экрана. Разрешение просим у системы как «идеал»: если монитор меньше,
+  // она отдаст своё, если больше — 4K. Потолок битрейта и кадров задан в опциях комнаты
+  // (publishDefaults.screenShareEncoding), тут только захват.
+  var SCREEN_RES = { width: 3840, height: 2160, frameRate: 30 };
+
   function toggleScreen() {
     if (!room) return;
     var lp = room.localParticipant;
     if (state.screenBy === MY_ID) {
       lp.setScreenShareEnabled(false).catch(function () {});
     } else {
-      lp.setScreenShareEnabled(true, { audio: false }).catch(function (e) {
+      lp.setScreenShareEnabled(true, { audio: false, resolution: SCREEN_RES }).catch(function (e) {
         var msg = (e && e.message) || String(e);
         if (/denied|NotAllowed|Permission/i.test(msg)) toast('Ты отменил выбор экрана');
         else toast('Экран недоступен: ' + msg);
@@ -2989,6 +3173,7 @@
   function openDm(login) {
     if (!MY_LOGIN) { openGate('login', 'Личные сообщения — после входа.'); return; }
     if (!login || login === MY_LOGIN) return;
+    if (HOME_OPEN) closeHome();          // переписка живёт на главной — уходим с неё в чат
     setChatTarget({ kind: 'dm', id: dmRoom(MY_LOGIN, login), peer: login });
     renderChannels();
     loadMessages(true);
@@ -3305,6 +3490,10 @@
     $$('.emoji-cell', pop).forEach(function (b) {
       b.addEventListener('click', function () {
         setReaction(pickerId, b.dataset.emoji, true, popAt ? popAt.x : 0, popAt ? popAt.y : 0);
+        // Выбор закрываем сразу: чип реакции встаёт под сообщением, и следующий щелчок
+        // по нему открывает карточку «кто поставил». Оставь выбор открытым — он бы лежал
+        // поверх чипа и глотал щелчки, не закрываясь (щелчок-то приходится по нему самому).
+        closePop(); pickerId = '';
       });
     });
     $$('[data-emoji-del]', pop).forEach(function (b) {
@@ -3407,11 +3596,13 @@
     var u = DIRECTORY[id] || {};
     var vol = typeof vols[id] === 'number' ? vols[id] : 100;
     var muted = localMuted.indexOf(id) !== -1;
+    var bdg = badgesHtml(id, 'bdg-lg');
     pop.innerHTML =
       '<div class="pop-head">' +
         '<span class="mini-av big" style="--h:' + hueOf(id) + '">' + avInner(id, nm) + '</span>' +
         '<div><b>' + esc(nm) + '</b><small>@' + esc(id) + ' · «' + esc(roomTitle(ROOM_NAME)) + '»</small></div>' +
       '</div>' +
+      (bdg ? '<div class="pop-badges" title="Закреплённые значки">' + bdg + '</div>' : '') +
       (u.about ? '<p class="pop-about">' + esc(u.about) + '</p>' : '') +
       '<label class="slider"><span>Громкость <b id="volVal">' + vol + '%</b></span>' +
       '<input type="range" id="volRange" min="0" max="100" step="5" value="' + vol + '"></label>' +
@@ -3548,6 +3739,8 @@
   /* ── profile ─────────────────────────────────────── */
 
   var profileHue = 0;
+  // закреплённые значки, которые сейчас правятся в окне профиля (ещё не сохранены)
+  var profileBadges = [];
   // посадка аватарки, которая сейчас правится в окне профиля (ещё не сохранена)
   var POSE_DEFAULT = { x: 50, y: 50, z: 100, px: 0, py: 0 };
   var profilePose = { x: 50, y: 50, z: 100, px: 0, py: 0 };
@@ -3612,6 +3805,55 @@
     else av.innerHTML = esc(initialsOf(name).charAt(0));
     av.style.setProperty('--h', profileHue);
     paintPoseControls();
+    paintBadgePreview();
+  }
+
+  // Закреплённые значки — рядом с аватаркой, как подарки в профиле Telegram: их видно
+  // и здесь, и в карточке, и в списках людей.
+  function paintBadgePreview() {
+    var host = $('#pfBadgesPreview');
+    if (!host) return;
+    host.innerHTML = profileBadges.length
+      ? profileBadges.map(function (id) { return badgeHtml(id, 'bdg-lg'); }).join('')
+      : '<span class="pf-badges-none">значков пока нет</span>';
+    var num = $('#pfBadgesNum');
+    if (num) num.textContent = profileBadges.length + ' из ' + MAX_BADGES;
+  }
+
+  function renderBadgePicker() {
+    var host = $('#pfBadges');
+    if (!host) return;
+    host.innerHTML = '';
+    Object.keys(BADGES).forEach(function (id) {
+      var on = profileBadges.indexOf(id) !== -1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bdg-pick' + (on ? ' on' : '');
+      b.dataset.badge = id;
+      b.title = on ? 'Снять «' + BADGES[id].name + '»' : 'Закрепить «' + BADGES[id].name + '»';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.innerHTML = badgeHtml(id, 'bdg-lg') + '<small>' + esc(BADGES[id].name) + '</small>';
+      host.appendChild(b);
+    });
+    paintBadgePreview();
+  }
+
+  // Закрепить или снять значок. Перерисовываем только нажатую плитку и превью —
+  // иначе сетка значков пересобиралась бы под пальцем на каждый щелчок.
+  function toggleBadge(id, btn) {
+    if (!BADGES[id]) return;
+    var i = profileBadges.indexOf(id);
+    if (i !== -1) profileBadges.splice(i, 1);
+    else if (profileBadges.length >= MAX_BADGES) { profileNote('Закрепить можно не больше ' + MAX_BADGES + ' значков'); return; }
+    else profileBadges.push(id);
+    profileNote('');
+    if (btn) {
+      var on = profileBadges.indexOf(id) !== -1;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.title = on ? 'Снять «' + BADGES[id].name + '»' : 'Закрепить «' + BADGES[id].name + '»';
+    }
+    paintBadgePreview();
   }
 
   function paintPoseControls() {
@@ -3694,6 +3936,7 @@
     var me = DIRECTORY[MY_LOGIN] || {};
     profileHue = typeof me.hue === 'number' ? me.hue : hueFor(MY_LOGIN);
     profilePose = poseOf(MY_LOGIN);
+    profileBadges = badgesOf(MY_LOGIN).slice();
     $('#pfName').value = me.name || MY_NAME || '';
     $('#pfAbout').value = me.about || '';
     $('#pfCur').value = ''; $('#pfNew').value = '';
@@ -3702,6 +3945,7 @@
     profileNote('');
     paintProfilePreview();
     renderSwatches();
+    renderBadgePicker();
     openFade($('#profile'));
   }
   function closeProfile() { closeFade($('#profile')); }
@@ -3712,7 +3956,8 @@
     var about = $('#pfAbout').value.trim();
     var payload = {
       name: name, about: about, hue: profileHue,
-      avx: profilePose.x, avy: profilePose.y, avz: profilePose.z, avpx: profilePose.px, avpy: profilePose.py
+      avx: profilePose.x, avy: profilePose.y, avz: profilePose.z, avpx: profilePose.px, avpy: profilePose.py,
+      badges: profileBadges.slice()
     };
     var np = $('#pfNew').value;
     if (np) { payload.newPassword = np; payload.currentPassword = $('#pfCur').value; }
@@ -3727,6 +3972,7 @@
       }
       $('#pfCur').value = ''; $('#pfNew').value = '';
       paintMe(); rebuildAll(); renderChat(false);
+      if (!$('#home').hidden) renderHome();
       toast('Профиль сохранён');
       closeProfile();
     }).catch(function (e) {
@@ -3887,28 +4133,44 @@
 
   /* ── drawers ─────────────────────────────────────── */
 
-  // На широком экране чат — постоянная колонка: затемнять и запирать всю страницу незачем.
-  // Затемнение нужно только там, где чат выезжает поверх узкого окна.
+  // Чат — выезжающая справа панель поверх списка «в сети / не в сети»: так он и открывается
+  // по нажатию на текстовый канал, и сворачивается обратно тем же нажатием. Затемнять всю
+  // страницу нужно только на узком окне, где поверх чата уже нечего показывать.
   function drawerMode() { return window.matchMedia('(max-width: 1180px)').matches; }
+  function chatOpen() { var c = $('#chat'); return !!c && c.classList.contains('open'); }
 
   function openChat() {
-    $('#app').classList.remove('no-chat');
     $('#chat').classList.add('open');
     $('#side').classList.remove('open');
+    $('#members').classList.remove('open');
     if (drawerMode()) openFade($('#scrim'));
+    renderChannels();
   }
   function openSide() {
     $('#side').classList.add('open');
     $('#chat').classList.remove('open');
+    $('#members').classList.remove('open');
+    if (drawerMode()) openFade($('#scrim'));
+    renderChannels();
+  }
+  // На узком окне «в сети / не в сети» — тоже выезжающая панель справа.
+  function openMembers() {
+    $('#members').classList.add('open');
+    $('#chat').classList.remove('open');
+    $('#side').classList.remove('open');
     if (drawerMode()) openFade($('#scrim'));
   }
   function closeDrawers() {
-    $('#chat').classList.remove('open'); $('#side').classList.remove('open');
+    $('#chat').classList.remove('open');
+    $('#side').classList.remove('open');
+    $('#members').classList.remove('open');
     closeFade($('#scrim'));
+    renderChannels();
   }
   function closeChat() {
-    if (drawerMode()) closeDrawers();
-    else $('#app').classList.add('no-chat');
+    $('#chat').classList.remove('open');
+    if (drawerMode()) closeFade($('#scrim'));
+    renderChannels();
   }
 
   /* ── LiveKit wiring ──────────────────────────────── */
@@ -3939,7 +4201,15 @@
       openGate('login');
       return;
     }
-    room = new Room({ adaptiveStream: true, dynacast: true });
+    // Потолок качества показа экрана. По умолчанию LiveKit режет трансляцию до 1080p,
+    // 15 кадров и 2,5 Мбит/с — для 4K этого мало, поэтому поднимаем планку явно.
+    room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      publishDefaults: {
+        screenShareEncoding: { maxBitrate: 15000000, maxFramerate: 30, priority: 'high' }
+      }
+    });
 
     room.on(RoomEvent.Connected, function () {
       state.connected = true;
@@ -4131,7 +4401,8 @@
       live.hidden = true;
     }
 
-    // Люди: те же друзья, что и в колонке «Личные», но с разделением по сети.
+    // Личные сообщения: переписка живёт здесь, на главной. Друзья — те, кому можно
+    // написать в один клик; строка сразу открывает переписку, «…» — карточку.
     var fh = $('#homeFriends');
     fh.innerHTML = '';
     var list = FRIENDS.slice().sort(function (a, b) {
@@ -4141,7 +4412,7 @@
     if (!list.length) {
       var e2 = document.createElement('div');
       e2.className = 'home-empty';
-      e2.textContent = 'Друзей пока нет. Людей можно найти в списке слева — там видно, кто в сети.';
+      e2.textContent = 'Друзей пока нет — а без них и переписки. Людей можно найти справа: открой карточку и позови в друзья.';
       fh.appendChild(e2);
     }
     var shownOn = false, shownOff = false;
@@ -4183,29 +4454,33 @@
   function homeFriend(f) {
     var row = document.createElement('div');
     row.className = 'ppl-row' + (f.online ? '' : ' off');
+    row.dataset.login = f.login;
     row.innerHTML = '<span class="mini-av" style="--h:' + hueOf(f.login) + '">' + avInner(f.login, f.name) + '</span>' +
-      '<span class="ppl-info"><b></b><small></small></span>' +
+      '<span class="ppl-info"><b><span class="nm"></span>' + badgesHtml(f.login, 'bdg-sm') + '</b><small></small></span>' +
       (f.online ? '<span class="on-dot" title="в сети"></span>' : '') +
-      '<span class="ppl-act" data-home-dm="' + esc(f.login) + '" title="Написать">' + ICON_DM + '</span>';
-    row.querySelector('b').textContent = f.name || f.login;
-    row.querySelector('small').textContent = '@' + f.login + (f.online ? ' · в сети' : (lastSeen(f.last) ? ' · ' + lastSeen(f.last) : ''));
+      '<span class="ppl-act" data-home-dm="' + esc(f.login) + '" title="Написать">' + ICON_DM + '</span>' +
+      '<span class="ppl-act" data-home-card="' + esc(f.login) + '" title="Что можно сделать">' + ICON_MORE + '</span>';
+    row.querySelector('.ppl-info .nm').textContent = f.name || f.login;
+    row.querySelector('.ppl-info small').textContent = '@' + f.login + (f.online ? ' · в сети' : (lastSeen(f.last) ? ' · ' + lastSeen(f.last) : ''));
     return row;
   }
 
   function homePerson(u) {
     var row = document.createElement('div');
     row.className = 'ppl-row' + (u.online ? '' : ' off');
+    row.dataset.login = u.login;
     row.innerHTML = '<span class="mini-av" style="--h:' + hueOf(u.login) + '">' + avInner(u.login, u.name) + '</span>' +
-      '<span class="ppl-info"><b></b><small></small></span>' +
+      '<span class="ppl-info"><b><span class="nm"></span>' + badgesHtml(u.login, 'bdg-sm') + '</b><small></small></span>' +
       (u.online ? '<span class="on-dot" title="в сети"></span>' : '') +
       '<span class="ppl-act" data-home-dm="' + esc(u.login) + '" title="Написать">' + ICON_DM + '</span>' +
       '<span class="ppl-act" data-home-card="' + esc(u.login) + '" title="Что можно сделать">' + ICON_MORE + '</span>';
-    row.querySelector('b').textContent = u.name;
-    row.querySelector('small').textContent = '@' + u.login + (u.online ? ' · в сети' : (lastSeen(u.last) ? ' · ' + lastSeen(u.last) : ''));
+    row.querySelector('.ppl-info .nm').textContent = u.name;
+    row.querySelector('.ppl-info small').textContent = '@' + u.login + (u.online ? ' · в сети' : (lastSeen(u.last) ? ' · ' + lastSeen(u.last) : ''));
     return row;
   }
 
   // Кнопки на главной: написать и карточка человека — те же действия, что в списке людей.
+  // У друзей строка открывает переписку, у остальных — карточку: там и «в друзья», и письмо.
   function bindHomeLists() {
     ['#homeFriends', '#homePeople'].forEach(function (sel) {
       $(sel).addEventListener('click', function (e) {
@@ -4216,9 +4491,10 @@
           return;
         }
         var row = e.target.closest ? e.target.closest('.ppl-row') : null;
-        if (!row) return;
-        var login = (row.querySelector('[data-home-dm]') || {}).dataset;
-        if (login && login.homeDm) { var rr = row.getBoundingClientRect(); openPeopleCard(login.homeDm, rr.left + rr.width / 2, rr.top + rr.height / 2); }
+        if (!row || !row.dataset.login) return;
+        var rr = row.getBoundingClientRect();
+        if (sel === '#homeFriends') { closeHome(); openDm(row.dataset.login); }
+        else openPeopleCard(row.dataset.login, rr.left + rr.width / 2, rr.top + rr.height / 2);
       });
     });
   }
@@ -4344,9 +4620,17 @@
       if (act === 'mic') toggleMic();
       else if (act === 'deaf') toggleDeafen();
       else if (act === 'screen') toggleScreen();
-      else if (act === 'leave') leave();
+      // «Выйти» возвращает на главную — туда же, куда человек попадает после входа:
+      // из пустой сцены иначе некуда было бы деться.
+      else if (act === 'leave') leaveToHome();
     });
   });
+
+  // Знак платформы — как кнопка «домой» в Discord: из канала возвращает на главную.
+  var railBrand = document.querySelector('.rail-brand');
+  if (railBrand) { railBrand.style.cursor = 'pointer'; railBrand.title = '1TALK — на главную'; railBrand.addEventListener('click', openHome); }
+  var brandAv = document.querySelector('.brand-av');
+  if (brandAv) { brandAv.style.cursor = 'pointer'; brandAv.title = 'На главную'; brandAv.addEventListener('click', openHome); }
 
   $('#settingsBtn').addEventListener('click', openSettings);
   $('#setClose').addEventListener('click', closeSettings);
@@ -4415,6 +4699,10 @@
   $('#pfReset').addEventListener('click', function () {
     resetPose();
     profileNote('');
+  });
+  $('#pfBadges').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-badge]') : null;
+    if (b) toggleBadge(b.dataset.badge, b);
   });
   bindAvatarDrag();
 
@@ -4602,8 +4890,9 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, fail); else fail();
   });
 
-  $('#chatToggle').addEventListener('click', function (e) { e.stopPropagation(); openChat(); });
+  $('#chatToggle').addEventListener('click', function (e) { e.stopPropagation(); if (chatOpen()) closeChat(); else openChat(); });
   $('#channelsToggle').addEventListener('click', function (e) { e.stopPropagation(); openSide(); });
+  $('#membersToggle').addEventListener('click', function (e) { e.stopPropagation(); openMembers(); });
   $('#chatClose').addEventListener('click', closeChat);
   $('#scrim').addEventListener('click', closeDrawers);
 
