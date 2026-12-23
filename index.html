@@ -129,16 +129,17 @@
     overflow-y: auto;
   }
   .rail-brand {
-    width: 36px; height: 36px;
-    border-radius: 11px;
+    width: 40px; height: 40px;
+    border-radius: 12px;
     background: var(--brand-plate);
     display: grid; place-items: center;
-    padding: 4px 5px;
+    padding: 3px;
     overflow: hidden;
     box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .7);
     margin-bottom: 6px;
     user-select: none;
   }
+  /* logo.png — квадрат 512×512: сам знак уже с полями, поэтому подложка его не подрезает. */
   .rail-brand img { width: 100%; height: 100%; object-fit: contain; display: block; }
   /* Список пространств: каждое — кнопка с первой буквой названия. */
   .rail-spaces { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
@@ -186,14 +187,14 @@
   }
   /* ——— 1TALK ——— */
   .brand-av {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     flex: none;
-    border-radius: 12px;
+    border-radius: 13px;
     display: grid;
     place-items: center;
     overflow: hidden;
-    padding: 4px 6px;
+    padding: 3px;
     /* Знак платформы белый на прозрачном: держим его на графитовой подложке,
        иначе на светлой теме он бы пропал. */
     background: var(--brand-plate);
@@ -302,19 +303,19 @@
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: 17px; height: 17px;
-    border-radius: 5px;
-    background: var(--bdg-bg, var(--panel3));
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 58%), var(--bdg-bg, var(--panel3));
     color: var(--bdg-fg, var(--dim));
-    box-shadow: inset 0 0 0 1px var(--bdg-line, rgba(255, 255, 255, .07));
-    vertical-align: -3px;
+    box-shadow: inset 0 0 0 1.5px var(--bdg-line, rgba(255, 255, 255, .12)), 0 1px 2px rgba(0, 0, 0, .2);
+    vertical-align: -4px;
   }
-  .bdg svg, .bdg img { width: 11px; height: 11px; display: block; }
+  .bdg svg, .bdg img { width: 12px; height: 12px; display: block; }
   .bdg img { object-fit: contain; }
-  .bdg-sm { width: 15px; height: 15px; border-radius: 5px; margin-left: 4px; }
-  .bdg-sm svg, .bdg-sm img { width: 10px; height: 10px; }
-  .bdg-lg { width: 30px; height: 30px; border-radius: 9px; }
-  .bdg-lg svg, .bdg-lg img { width: 19px; height: 19px; }
+  .bdg-sm { width: 18px; height: 18px; margin-left: 4px; }
+  .bdg-sm svg, .bdg-sm img { width: 12px; height: 12px; }
+  .bdg-lg { width: 34px; height: 34px; }
+  .bdg-lg svg, .bdg-lg img { width: 20px; height: 20px; }
   /* у каждого значка свой цвет — так их видно и в светлой теме */
   .bdg-gamepad { --bdg-bg: rgba(91, 219, 219, .16); --bdg-fg: #2f9c9c; --bdg-line: rgba(91, 219, 219, .3); }
   .bdg-gamepad2 { --bdg-bg: rgba(91, 219, 219, .26); --bdg-fg: #1f7f8c; --bdg-line: rgba(91, 219, 219, .45); }
@@ -344,13 +345,54 @@
   html[data-theme="dark"] .bdg-shield { --bdg-fg: #8fe0b4; }
   html[data-theme="dark"] .bdg-cards { --bdg-bg: rgba(255, 255, 255, .14); --bdg-fg: #f0f0f0; }
   html[data-theme="dark"] .bdg-note { --bdg-fg: #f0a6d6; }
-  .tile-badges { display: inline-flex; gap: 3px; margin-left: 5px; }
-  .tile-badges:empty { display: none; }
-  .pop-badges {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    padding: 9px 10px; margin: 2px 0 4px;
-    border: 1px solid var(--line); border-radius: 11px; background: var(--panel3);
+  /* Медальки на аватарке, как в CS2: круглые значки приколоты к верхнему краю аватарки
+     и заходят за него дугой. У каждой медальки своё место — слот по счёту (1..4). */
+  .av-wrap { position: relative; display: inline-flex; flex: none; }
+  .medals { position: absolute; left: 0; top: 0; display: block; pointer-events: none; z-index: 3; }
+  .medals:empty { display: none; }
+  .medals .bdg {
+    position: absolute;
+    width: var(--ms, 26px); height: var(--ms, 26px);
+    pointer-events: auto;
+    box-shadow: inset 0 0 0 1.5px var(--bdg-line, rgba(255, 255, 255, .12)), inset 0 0 0 3px rgba(0, 0, 0, .07), 0 2px 6px rgba(0, 0, 0, .32);
   }
+  .medals .bdg svg, .medals .bdg img { width: calc(var(--ms, 26px) * .58); height: calc(var(--ms, 26px) * .58); }
+  /* слоты дуги: A — над левым верхним углом, дальше по верху аватарки */
+  .medals .bdg:nth-child(1) { left: var(--s1x); top: var(--s1y); transform: rotate(var(--s1r)); }
+  .medals .bdg:nth-child(2) { left: var(--s2x); top: var(--s2y); transform: rotate(var(--s2r)); }
+  .medals .bdg:nth-child(3) { left: var(--s3x); top: var(--s3y); transform: rotate(var(--s3r)); }
+  .medals .bdg:nth-child(4) { left: var(--s4x); top: var(--s4y); transform: rotate(var(--s4r)); }
+  /* плитка голосового канала: аватарка 56px, медальки 26px */
+  .tile-badges {
+    --ms: 26px;
+    --s1x: -11px; --s1y: -8px; --s1r: -11deg;
+    --s2x: 4px; --s2y: -16px; --s2r: -4deg;
+    --s3x: 20px; --s3y: -16px; --s3r: 4deg;
+    --s4x: 35px; --s4y: -8px; --s4r: 11deg;
+  }
+  /* карточка человека: полоска сверху под медальки, аватарка 34px, медальки 24px */
+  .pop-head.has-bdg { padding-top: 12px; }
+  .pop-badges {
+    --ms: 23px;
+    --s1x: -9px; --s1y: -7px; --s1r: -11deg;
+    --s2x: 1px; --s2y: -13px; --s2r: -4deg;
+    --s3x: 12px; --s3y: -13px; --s3r: 4deg;
+    --s4x: 22px; --s4y: -7px; --s4r: 11deg;
+  }
+  /* профиль: крупные медальки на большой аватарке (96px) */
+  .pf-badges-row {
+    --ms: 38px;
+    --s1x: -16px; --s1y: -9px; --s1r: -12deg;
+    --s2x: 5px; --s2y: -21px; --s2r: -5deg;
+    --s3x: 27px; --s3y: -21px; --s3r: 5deg;
+    --s4x: 48px; --s4y: -9px; --s4r: 12deg;
+    min-height: 0;
+  }
+  /* карточка человека: полоска сверху под медальки, веер идёт вправо над именем */
+  .pop-head.has-bdg { padding-top: 12px; }
+  .pop-badges { --ms: 24px; --x0: -7px; --y0: -11px; --dx: 11px; --dy: -1px; --rot: 7deg; }
+  /* профиль: крупные медальки на большой аватарке */
+  .pf-badges-row { --ms: 38px; --x0: -12px; --y0: -12px; --dx: 17px; --dy: 0px; --rot: 6deg; min-height: 0; }
   /* выбор значков в профиле */
   .pf-badges-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .pf-badges-num { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
@@ -367,7 +409,6 @@
   .bdg-pick:hover { border-color: var(--line2); background: var(--panel3); }
   .bdg-pick.on { border-color: var(--accent); background: var(--tint); }
   .bdg-pick.on small { color: var(--fg); }
-  .pf-badges-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; min-height: 30px; }
   .pf-badges-none { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); }
 
   .cat {
@@ -1051,6 +1092,14 @@
     .people { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
     .tile { min-height: 104px; padding: 8px; gap: 7px; }
     .avatar { width: 46px; height: 46px; font-size: 16px; }
+    /* на узком окне аватарка меньше — медальки тоже подтягиваем */
+    .tile-badges {
+      --ms: 22px;
+      --s1x: -9px; --s1y: -7px; --s1r: -11deg;
+      --s2x: 3px; --s2y: -13px; --s2r: -4deg;
+      --s3x: 16px; --s3y: -13px; --s3r: 4deg;
+      --s4x: 28px; --s4y: -7px; --s4r: 11deg;
+    }
     .tile-name { font-size: 12px; }
     .bar { gap: 10px; padding: 4px 8px 12px; flex-wrap: wrap; }
     .bar-group { gap: 9px; }
@@ -1132,7 +1181,7 @@
   .field textarea:focus, .field input[type="password"]:focus, .add-row input:focus, .ad-input:focus {
     border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint);
   }
-  .pf-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .pf-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding-top: 12px; }
   .pf-av {
     width: 96px; height: 96px; border-radius: 50%; flex: none; display: grid; place-items: center;
     background: radial-gradient(circle at 32% 28%, hsl(var(--h) 52% 52%), hsl(var(--h) 55% 30%));
@@ -1226,7 +1275,7 @@
   .home[hidden] { display: none; }
   .home-inner { max-width: 1080px; margin: 0 auto; padding: 26px 22px 40px; display: flex; flex-direction: column; gap: 18px; }
   .home-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .home-logo { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--brand-plate); padding: 4px; display: flex; }
+  .home-logo { width: 36px; height: 36px; flex: none; border-radius: 11px; background: var(--brand-plate); padding: 3px; display: flex; }
   .home-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .home-title { display: flex; flex-direction: column; min-width: 0; }
   .home-title b { font-size: 19px; font-weight: 700; letter-spacing: .2px; }
@@ -1736,13 +1785,15 @@
       </button>
     </div>
     <div class="pf-head">
-      <div class="pf-av" id="pfAv" style="--h:38" title="Тяни картинку — подвинуть её в кружке">1</div>
+      <div class="av-wrap">
+        <div class="pf-av" id="pfAv" style="--h:38" title="Тяни картинку — подвинуть её в кружке">1</div>
+        <div class="pf-badges-row medals" id="pfBadgesPreview" title="Закреплённые значки — их видят все"></div>
+      </div>
       <div class="pf-head-side">
         <div class="pf-login" id="pfLogin">@</div>
         <input type="file" id="pfFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
         <button class="btn ghost sm" id="pfUpload" type="button">Сменить аватар</button>
         <small class="pf-hint">PNG, JPG, GIF или WebP до 1,5 МБ</small>
-        <div class="pf-badges-row" id="pfBadgesPreview" title="Закреплённые значки — их видят все"></div>
       </div>
     </div>
     <div class="field">
@@ -2360,14 +2411,17 @@
     return out.slice(0, MAX_BADGES);
   }
 
-  function badgeHtml(id, extra) {
+  // Медалька. В веере на аватарке у каждой своё место — номер передаём как --i,
+  // от него CSS считает сдвиг и наклон (см. .medals в разметке страницы).
+  function badgeHtml(id, extra, i) {
     var b = BADGES[id];
     if (!b) return '';
-    return '<span class="bdg bdg-' + id + (extra ? ' ' + extra : '') + '" title="' + esc(b.name) + '">' + b.svg + '</span>';
+    var st = (typeof i === 'number') ? ' style="--i:' + i + '"' : '';
+    return '<span class="bdg bdg-' + id + (extra ? ' ' + extra : '') + '"' + st + ' title="' + esc(b.name) + '">' + b.svg + '</span>';
   }
 
-  function badgesHtml(login, extra) {
-    return badgesOf(login).map(function (id) { return badgeHtml(id, extra); }).join('');
+  function badgesHtml(login, extra, fan) {
+    return badgesOf(login).map(function (id, i) { return badgeHtml(id, extra, fan ? i : undefined); }).join('');
   }
 
   // Пространства (они же серверы): у каждого своё имя и свои каналы. Разметку держит
@@ -2863,13 +2917,13 @@
     var nm = u.name || login;
     var isFriend = friendOf(login), isBlocked = blockedOf(login);
     var when = u.online ? 'в сети' : (lastSeen(u.last) || 'не в сети');
-    var bdg = badgesHtml(login, 'bdg-lg');
+    var bdg = badgesHtml(login, 'bdg-lg', true);
     pop.innerHTML =
-      '<div class="pop-head">' +
-        '<span class="mini-av big" style="--h:' + hueOf(login) + '">' + avInner(login, nm) + '</span>' +
+      '<div class="pop-head' + (bdg ? ' has-bdg' : '') + '">' +
+        '<span class="av-wrap"><span class="mini-av big" style="--h:' + hueOf(login) + '">' + avInner(login, nm) + '</span>' +
+        (bdg ? '<span class="pop-badges medals" title="Закреплённые значки">' + bdg + '</span>' : '') + '</span>' +
         '<div><b>' + esc(nm) + '</b><small>@' + esc(login) + ' · ' + esc(when) + '</small></div>' +
       '</div>' +
-      (bdg ? '<div class="pop-badges" title="Закреплённые значки">' + bdg + '</div>' : '') +
       (u.about ? '<p class="pop-about">' + esc(u.about) + '</p>' : '') +
       '<button class="pop-btn" id="pplDm" type="button">Написать сообщение</button>' +
       '<button class="pop-btn" id="pplFr" type="button">' + (isFriend ? 'Убрать из друзей' : 'Добавить в друзья') + '</button>' +
@@ -2922,8 +2976,9 @@
       b.className = 'tile' + (isYou ? ' you' : '') + (everyone || (hadAny && !shownTiles[p.identity]) ? ' fresh' : '');
       b.dataset.id = p.identity;
       b.innerHTML =
-        '<div class="avatar" style="--h:' + hueOf(p.identity) + '">' + avInner(p.identity, name) + '<div class="ring"></div></div>' +
-        '<div class="tile-row"><span class="tile-name"></span><span class="tile-badges">' + badgesHtml(p.identity) + '</span><span class="tile-icons"></span></div>' +
+        '<div class="av-wrap"><div class="avatar" style="--h:' + hueOf(p.identity) + '">' + avInner(p.identity, name) + '<div class="ring"></div></div>' +
+        '<span class="tile-badges medals">' + badgesHtml(p.identity, '', true) + '</span></div>' +
+        '<div class="tile-row"><span class="tile-name"></span><span class="tile-icons"></span></div>' +
         '<div class="bars"><i></i><i></i><i></i><i></i></div>';
       b.querySelector('.tile-name').textContent = name;
       b.addEventListener('click', function (ev) {
@@ -3596,13 +3651,13 @@
     var u = DIRECTORY[id] || {};
     var vol = typeof vols[id] === 'number' ? vols[id] : 100;
     var muted = localMuted.indexOf(id) !== -1;
-    var bdg = badgesHtml(id, 'bdg-lg');
+    var bdg = badgesHtml(id, 'bdg-lg', true);
     pop.innerHTML =
-      '<div class="pop-head">' +
-        '<span class="mini-av big" style="--h:' + hueOf(id) + '">' + avInner(id, nm) + '</span>' +
+      '<div class="pop-head' + (bdg ? ' has-bdg' : '') + '">' +
+        '<span class="av-wrap"><span class="mini-av big" style="--h:' + hueOf(id) + '">' + avInner(id, nm) + '</span>' +
+        (bdg ? '<span class="pop-badges medals" title="Закреплённые значки">' + bdg + '</span>' : '') + '</span>' +
         '<div><b>' + esc(nm) + '</b><small>@' + esc(id) + ' · «' + esc(roomTitle(ROOM_NAME)) + '»</small></div>' +
       '</div>' +
-      (bdg ? '<div class="pop-badges" title="Закреплённые значки">' + bdg + '</div>' : '') +
       (u.about ? '<p class="pop-about">' + esc(u.about) + '</p>' : '') +
       '<label class="slider"><span>Громкость <b id="volVal">' + vol + '%</b></span>' +
       '<input type="range" id="volRange" min="0" max="100" step="5" value="' + vol + '"></label>' +
@@ -3813,9 +3868,7 @@
   function paintBadgePreview() {
     var host = $('#pfBadgesPreview');
     if (!host) return;
-    host.innerHTML = profileBadges.length
-      ? profileBadges.map(function (id) { return badgeHtml(id, 'bdg-lg'); }).join('')
-      : '<span class="pf-badges-none">значков пока нет</span>';
+    host.innerHTML = profileBadges.map(function (id, i) { return badgeHtml(id, 'bdg-lg', i); }).join('');
     var num = $('#pfBadgesNum');
     if (num) num.textContent = profileBadges.length + ' из ' + MAX_BADGES;
   }
