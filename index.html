@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Рация</title>
-<meta name="claude:search" content="Рация — кликабельный прототип голосовой комнаты для друзей. Внутри: список голосовых каналов, плитки участников с индикатором речи, кнопки микрофона и наушников, режим рации на пробеле, демонстрация трансляции экрана и текстовый чат. Тёмный интерфейс в духе дискорда, но со своей радийной темой. Похоже на голосовые каналы Discord, TeamSpeak или Zello.">
+<title>1TALK</title>
+<meta name="claude:search" content="1TALK — кликабельный прототип голосовой комнаты для друзей. Внутри: список голосовых каналов, плитки участников с индикатором речи, кнопки микрофона и наушников, режим рации на пробеле, демонстрация трансляции экрана и текстовый чат. Тёмный интерфейс в духе дискорда, но со своей радийной темой. Похоже на голосовые каналы Discord, TeamSpeak или Zello.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -171,6 +171,53 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* ── шапка платформы: аватарка и название ───────────── */
+  .brand {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 15px 16px 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  /* Место под аватарку платформы. Чтобы поставить картинку, положи её рядом со страницей
+     и замени букву внутри на <img src="logo.png" alt=""> — размеры подстроятся сами. */
+  .brand-av {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: linear-gradient(150deg, var(--accent2), var(--accent));
+    color: #0B0F11;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 8px 22px -10px var(--accent);
+  }
+  .brand-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    line-height: 1;
+    color: var(--fg);
+  }
+  .brand-name small {
+    display: block;
+    margin-top: 5px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
   .side-head {
     height: 60px;
     flex: none;
@@ -889,7 +936,7 @@
 
 <div class="app" id="app">
   <nav class="rail" aria-label="Пространства">
-    <div class="rail-brand" title="Рация">Р</div>
+    <div class="rail-brand" title="1TALK">1</div>
     <button class="rail-btn active" type="button" title="Друзья" aria-label="Пространство «Друзья»">Д</button>
     <button class="rail-btn" type="button" title="Катка" aria-label="Пространство «Катка»">К</button>
     <button class="rail-btn" type="button" title="Кино" aria-label="Пространство «Кино»">Ф</button>
@@ -898,6 +945,10 @@
   </nav>
 
   <aside class="side" id="side" aria-label="Каналы">
+    <div class="brand">
+      <span class="brand-av" id="brandAv" aria-hidden="true">1</span>
+      <span class="brand-name">1TALK<small>голосовая комната</small></span>
+    </div>
     <div class="side-head">
       <div>
         <div class="side-name">друзья <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -1017,7 +1068,7 @@
       </label>
       <label class="radio">
         <input type="radio" name="micmode" value="ptt">
-        <span><b>Рация</b><small>Передача только пока держишь пробел</small></span>
+        <span><b>1TALK</b><small>Передача только пока держишь пробел</small></span>
       </label>
     </fieldset>
     <div class="keys">
@@ -1036,8 +1087,8 @@
 <div class="gate" id="gate" hidden>
   <form class="gate-card" id="gateForm">
     <div class="gate-brand">
-      <span class="gate-logo">Р</span>
-      <div><b>Рация</b><small>голосовая комната для своих</small></div>
+      <span class="gate-logo">1</span>
+      <div><b>1TALK</b><small>голосовая комната для своих</small></div>
     </div>
     <div class="gate-tabs">
       <button type="button" class="gate-tab active" data-tab="login">Вход</button>
@@ -1103,7 +1154,11 @@
   }
 
   function applyAuth(data) {
-    SESSION = { token: data.token, login: data.login, name: data.name, room: data.room || ROOM_NAME };
+    // login приходит не во всех ответах службы — тогда держим тот, что уже знаем.
+    // Без этого он сохранялся пустым, и страница потом считала вошедшего гостем.
+    var login = data.login || (SESSION && SESSION.login) || '';
+    var name = data.name || (SESSION && SESSION.name) || login;
+    SESSION = { token: data.token, login: login, name: name, room: data.room || ROOM_NAME };
     LS.set('radioSession', SESSION);
     TOKEN = SESSION.token;
     MY_LOGIN = SESSION.login;
@@ -1220,6 +1275,18 @@
   // вошедшим, а на самом деле сидит под чужим именем — и каналы у него не переключаются.
   var INVITE = params.get('t') || '';
   var TOKEN = (SESSION && SESSION.token) || INVITE || '';
+
+  // Лечим испорченную сессию: раньше служба входа не отдавала login, и он мог сохраниться
+  // пустым — тогда страница считала вошедшего гостем и выбрасывала на экран входа.
+  // Логин всегда лежит внутри самого пропуска (поле sub) — достаём его оттуда.
+  if (SESSION && SESSION.token && !SESSION.login) {
+    var healed = decodeToken(SESSION.token);
+    if (healed && healed.sub) {
+      SESSION.login = healed.sub;
+      SESSION.name = SESSION.name || healed.name || healed.sub;
+      LS.set('radioSession', SESSION);
+    }
+  }
   // Адрес медиа-сервера. Свой (облачный или локальный) можно передать в ссылке как ?u=...
   var SERVER_URL = params.get('u') || 'wss://svyaz-1y0556gm.livekit.cloud';
   var claims = TOKEN ? decodeToken(TOKEN) : null;
@@ -1254,8 +1321,9 @@
   }
 
   function hueFor(str) {
+    var s = String(str == null ? '' : str);   // пустое имя не должно ронять отрисовку
     var h = 0;
-    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
     return h;
   }
   function initialsOf(name) {
