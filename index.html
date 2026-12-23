@@ -1211,6 +1211,103 @@
   .who-list { display: flex; flex-direction: column; gap: 3px; max-height: 190px; overflow-y: auto; margin-bottom: 8px; }
   .who-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
   .who-row:hover { background: var(--panel3); }
+
+  /* ── движение ─────────────────────────────────────────
+     Общий приём: появление висит на самом показе элемента. Пока он в display:none,
+     анимации не идут; как только его показали, браузер запускает их заново. Поэтому
+     почти всё въезжает само, без единой строчки в коде страницы.
+     Характер — воздушный: длинные мягкие кривые, лёгкий подъём, чуть-чуть размытия. */
+  :root {
+    --ease-air: cubic-bezier(.22, .61, .36, 1);
+    --ease-soft: cubic-bezier(.4, 0, .2, 1);
+    --t-quick: .18s;
+    --t-air: .42s;
+  }
+  @keyframes air-in {
+    from { opacity: 0; transform: translateY(10px) scale(.994); filter: blur(6px); }
+    to { opacity: 1; transform: none; filter: none; }
+  }
+  @keyframes air-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes air-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes air-pop {
+    from { opacity: 0; transform: translateY(8px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes air-out {
+    from { opacity: 1; transform: none; filter: none; }
+    to { opacity: 0; transform: translateY(6px) scale(.99); filter: blur(5px); }
+  }
+  @keyframes air-out-screen {
+    from { opacity: 1; transform: none; filter: none; }
+    to { opacity: 0; transform: scale(1.015); filter: blur(7px); }
+  }
+
+  /* экран входа: карточка приходит, а уходит весь экран целиком — за ней уже видно комнату */
+  .gate-card { animation: air-in var(--t-air) var(--ease-air) both; }
+  .gate.leaving { animation: air-out-screen .2s var(--ease-air) both; }
+  .app.app-in { animation: air-fade .5s var(--ease-air) both; }
+
+  /* окна, всплывашки, затемнение */
+  .modal { animation: air-fade .22s var(--ease-soft) both; }
+  .modal .modal-card { animation: air-in .38s var(--ease-air) both; }
+  .modal.leaving { animation: air-fade .18s var(--ease-soft) reverse both; }
+  .modal.leaving .modal-card { animation: air-out .2s var(--ease-soft) both; }
+  .pop { animation: air-pop .24s var(--ease-air) both; }
+  .pop.leaving { animation: air-out .16s var(--ease-soft) both; }
+  .scrim { animation: air-fade .2s var(--ease-soft) both; }
+  .scrim.leaving { animation: air-fade .18s var(--ease-soft) reverse both; }
+
+  /* главная: сама поднимается, карточки за ней — по очереди */
+  .home-inner { animation: air-rise .46s var(--ease-air) both; }
+  .home.entering .home-card, .home.entering .home-list > *, .home.entering .home-empty, .home.entering .home-h {
+    animation: air-rise .42s var(--ease-air) both;
+  }
+  .home.entering .home-card:nth-child(1), .home.entering .home-list > *:nth-child(1), .home.entering .home-sec:nth-child(1) .home-h { animation-delay: .05s; }
+  .home.entering .home-card:nth-child(2), .home.entering .home-list > *:nth-child(2) { animation-delay: .1s; }
+  .home.entering .home-card:nth-child(3), .home.entering .home-list > *:nth-child(3) { animation-delay: .15s; }
+  .home.entering .home-card:nth-child(4), .home.entering .home-list > *:nth-child(4) { animation-delay: .2s; }
+  .home.entering .home-card:nth-child(5), .home.entering .home-list > *:nth-child(5) { animation-delay: .25s; }
+  .home.entering .home-card:nth-child(n+6), .home.entering .home-list > *:nth-child(n+6) { animation-delay: .3s; }
+  .home.leaving { animation: air-out-screen .2s var(--ease-soft) both; }
+
+  /* люди в канале: своя плитка — при входе в канал, чужие — когда человек подключился */
+  .tile.fresh { animation: air-rise .44s var(--ease-air) both; }
+  .tile.fresh:nth-child(2) { animation-delay: .04s; }
+  .tile.fresh:nth-child(3) { animation-delay: .08s; }
+  .tile.fresh:nth-child(4) { animation-delay: .12s; }
+  .tile.fresh:nth-child(n+5) { animation-delay: .16s; }
+  .screen.fresh { animation: air-in .46s var(--ease-air) both; }
+  .empty.fresh { animation: air-rise .46s var(--ease-air) both; }
+  .msg.fresh { animation: air-rise .34s var(--ease-air) both; }
+
+  /* мелочи, которые появляются по ходу: подсказки, вложение, «печатает», готовая ссылка */
+  .toast { animation: air-pop .3s var(--ease-air) both; }
+  .toast.leaving { animation: air-out .22s var(--ease-soft) both; }
+  .att-chip { animation: air-pop .24s var(--ease-air) both; }
+  .typing { animation: air-fade .2s var(--ease-soft) both; }
+  .inv-made { animation: air-pop .3s var(--ease-air) both; }
+  .home-live { animation: air-pop .3s var(--ease-air) both; }
+
+  /* отклик на наведение и нажатие: чуть приподняться и мягко сесть обратно */
+  .btn, .icon-btn, .rail-btn, .ch, .tile, .home-card, .ppl-row, .chip-demo, .act-btn,
+  .bind-key, .gate-tab, .gate-go, .radio, .emoji-wrap {
+    transition: transform var(--t-quick) var(--ease-soft), background var(--t-quick) var(--ease-soft),
+                color var(--t-quick) var(--ease-soft), border-color var(--t-quick) var(--ease-soft),
+                border-radius var(--t-quick) var(--ease-soft), box-shadow var(--t-quick) var(--ease-soft),
+                opacity var(--t-quick) var(--ease-soft);
+  }
+  .btn:hover, .icon-btn:hover, .home-card:hover, .ppl-row:hover, .act-btn:hover,
+  .bind-key:hover, .chip-demo:hover, .rail-btn:hover, .emoji-wrap:hover { transform: translateY(-1px); }
+  .tile:hover { transform: translateY(-2px); }
+  .btn:active, .icon-btn:active, .rail-btn:active, .ch:active, .home-card:active, .ppl-row:active,
+  .chip-demo:active, .act-btn:active, .bind-key:active, .gate-go:active, .emoji-wrap:active {
+    transform: translateY(0) scale(.97);
+  }
+  /* фокус с клавиатуры — мягкое свечение вместо резкой рамки */
+  :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tint), 0 0 0 1px var(--accent); }
 </style>
 <script src="livekit-client.umd.min.js"></script>
 <script>
@@ -1928,11 +2025,20 @@
     n.hidden = !note;
     n.textContent = note || '';
     n.classList.remove('bad');
-    $('#gate').hidden = false;
+    openFade($('#gate'));
     setTimeout(function () { $(reg ? '#gateName' : '#gateLogin').focus(); }, 60);
   }
 
-  function closeGate() { $('#gate').hidden = true; }
+  // Уходим со входа не рывком: экран входа тает, а комната за ним поднимается.
+  function closeGate() {
+    var app = $('#app');
+    if (app) {
+      app.classList.remove('app-in');
+      void app.offsetWidth;      // перезапуск анимации, если входили уже не первый раз
+      app.classList.add('app-in');
+    }
+    closeFade($('#gate'));
+  }
 
   function gateError(text) {
     var n = $('#gateNote');
@@ -1992,6 +2098,8 @@
   }
 
   function switchRoom() {
+    stageFresh = true;      // новые плитки въедут подъёмом, как новая страница
+    shownTiles = {};
     state.switching = true;
     if (room) { try { room.disconnect(); } catch (e) {} }
     room = null;
@@ -2204,13 +2312,38 @@
   var audioEls = {};   // identity -> [HTMLAudioElement]
   var screenTrack = null;
 
+  // Мягко закрываем: элемент сначала уезжает, и только потом прячется. Метка на элементе
+  // нужна на случай, если за эти двести миллисекунд его открыли снова — тогда прятать нечего.
+  function closeFade(el, after) {
+    if (!el) return;
+    if (el.hidden) { if (after) after(); return; }
+    var token = el.__fadeToken = {};
+    el.classList.add('leaving');
+    setTimeout(function () {
+      if (el.__fadeToken !== token) return;
+      el.hidden = true;
+      el.classList.remove('leaving');
+      if (after) after();
+    }, 190);
+  }
+
+  function openFade(el) {
+    if (!el) return;
+    el.__fadeToken = {};        // отменяем недоделанное закрытие
+    el.classList.remove('leaving');
+    el.hidden = false;
+  }
+
   function toast(text) {
     var box = $('#toasts');
     var el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
     box.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3000);
+    setTimeout(function () {
+      el.classList.add('leaving');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 240);
+    }, 3000);
   }
 
   function formatTime(ts) {
@@ -2594,13 +2727,20 @@
 
   function buildPeople() {
     var host = $('#people');
+    // Плитки перерисовываются на каждое движение (микрофон, разговор). Анимацию даём только
+    // новым лицам: своему — при входе в канал, чужому — когда человек подключился.
+    var everyone = stageFresh;
+    stageFresh = false;
+    var hadAny = Object.keys(shownTiles).length > 0;
+    var nextTiles = {};
     host.innerHTML = '';
     people().forEach(function (p) {
       var isYou = p === room.localParticipant;
       var name = nameOf(p.identity, p.name || p.identity);
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'tile' + (isYou ? ' you' : '');
+      nextTiles[p.identity] = true;
+      b.className = 'tile' + (isYou ? ' you' : '') + (everyone || (hadAny && !shownTiles[p.identity]) ? ' fresh' : '');
       b.dataset.id = p.identity;
       b.innerHTML =
         '<div class="avatar" style="--h:' + hueOf(p.identity) + '">' + avInner(p.identity, name) + '<div class="ring"></div></div>' +
@@ -2614,6 +2754,7 @@
       });
       host.appendChild(b);
     });
+    shownTiles = nextTiles;
     $('#empty').hidden = true;
     $('#people').hidden = false;
     syncTileIcons();
@@ -2786,6 +2927,7 @@
 
   function showScreen(show, label) {
     var tile = $('#screenTile');
+    if (show) { tile.classList.remove('fresh'); void tile.offsetWidth; tile.classList.add('fresh'); }
     tile.hidden = !show;
     if (show) {
       $('#screenWho').textContent = label;
@@ -2813,6 +2955,11 @@
   var sending = false;
   // chatTarget: {kind:'room', id:<канал>, peer:''} или {kind:'dm', id:'dm:a|b', peer:<логин>}
   var chatTarget = { kind: 'room', id: ROOM_NAME, peer: '' };
+  var seenMsgIds = {};        // какие сообщения ленты уже видели — по ним узнаём новые
+  var shownTiles = {};        // кого уже показывали в этом канале — новым плитка въезжает
+  var stageFresh = false;     // только что сменили канал — плитки въезжают все
+  var renderedIds = {};       // какие сообщения уже нарисованы — свежие поднимаются
+  var seenReady = false;      // первая загрузка ленты — это история, а не новые сообщения
 
   function targetRoomId() {
     return chatTarget.kind === 'dm' ? chatTarget.id : ROOM_NAME;
@@ -2825,6 +2972,9 @@
     renderAttChip();
     messages = [];
     lastMessagesJson = '';
+    seenMsgIds = {};
+    seenReady = false;
+    renderedIds = {};
     renderChat(true);
   }
 
@@ -2855,9 +3005,29 @@
       var text = JSON.stringify(d.messages || []);
       if (text === lastMessagesJson) return;
       lastMessagesJson = text;
-      messages = d.messages || [];
+      var list = d.messages || [];
+      var fresh = [];
+      list.forEach(function (m) { if (!seenMsgIds[m.id]) { seenMsgIds[m.id] = true; fresh.push(m); } });
+      // Окно спрятано (вкладка в фоне или свёрнуто в трей) — говорим о новых сообщениях системным уведомлением.
+      if (seenReady && document.hidden) fresh.forEach(function (m) { if (m.login && m.login !== MY_LOGIN) notifyNew(m); });
+      seenReady = true;
+      messages = list;
       renderChat(!!scrollBottom);
     }).catch(function () {});
+  }
+
+  // Уведомление о новом сообщении, когда страница не на виду. В приложении для ПК разрешение
+  // на уведомления уже выдано, в браузере — только если человек сам его разрешил.
+  function notifyNew(m) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      var who = nameOf(m.login, m.login);
+      var isDm = chatTarget.kind === 'dm';
+      var title = isDm ? who : (who + ' · #' + roomTitle(targetRoomId()));
+      var body = m.text ? String(m.text).slice(0, 160) : (m.file ? 'Файл: ' + (m.file.name || 'вложение') : '');
+      var n = new Notification(title, { body: body || 'Новое сообщение', tag: 'talk-msg-' + m.id, icon: 'logo.png' });
+      n.onclick = function () { try { window.focus(); } catch (e) {} n.close(); };
+    } catch (e) {}
   }
 
   function fileUrl(f) {
@@ -2896,11 +3066,14 @@
       list.appendChild(hint);
       return;
     }
+    var hadRendered = Object.keys(renderedIds).length > 0;
+    var nextRendered = {};
     messages.forEach(function (m) {
       var who = m.login || '';
       var nm = nameOf(who, who);
       var row = document.createElement('div');
-      row.className = 'msg';
+      nextRendered[m.id] = true;
+      row.className = 'msg' + (hadRendered && !renderedIds[m.id] ? ' fresh' : '');
       row.dataset.mid = m.id;
       var av = document.createElement('div');
       av.className = 'av'; av.style.setProperty('--h', hueOf(who));
@@ -2966,6 +3139,7 @@
       row.appendChild(main);
       list.appendChild(row);
     });
+    renderedIds = nextRendered;
     if (forceBottom || near) list.scrollTop = list.scrollHeight;
   }
 
@@ -3078,7 +3252,7 @@
       '<div class="pop-acts"><button class="btn' + (mine ? ' ghost' : '') + '" id="reactToggle" type="button">' +
         (mine ? 'Убрать мою реакцию' : 'Поставить и мне') + '</button></div>';
     if (popAt) placePop(popAt.x, popAt.y);
-    else pop.hidden = false;
+    else openFade(pop);
     $('#reactToggle', pop).addEventListener('click', function (ev) {
       ev.stopPropagation();
       setReaction(id, key, !mine, popAt ? popAt.x : 0, popAt ? popAt.y : 0);
@@ -3205,12 +3379,15 @@
   /* ── popover ─────────────────────────────────────── */
 
   var pop = $('#pop');
-  function closePop() { pop.hidden = true; pop.innerHTML = ''; }
+  function closePop() { closeFade(pop, function () { pop.innerHTML = ''; }); }
   function placePop(x, y) {
-    pop.hidden = false; pop.style.left = '0px'; pop.style.top = '0px';
-    var r = pop.getBoundingClientRect();
-    var left = Math.min(Math.max(12, x - r.width / 2), window.innerWidth - r.width - 12);
-    var top = Math.min(y + 10, window.innerHeight - r.height - 12);
+    openFade(pop);
+    pop.style.left = '0px'; pop.style.top = '0px';
+    // Размер берём по разметке, а не по прямоугольнику: он сейчас в разъезжающейся
+    // анимации и показал бы себя чуть меньше, чем есть.
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(12, x - w / 2), window.innerWidth - w - 12);
+    var top = Math.min(y + 10, window.innerHeight - h - 12);
     pop.style.left = left + 'px'; pop.style.top = Math.max(12, top) + 'px';
   }
 
@@ -3339,9 +3516,9 @@
     paintFilters();
     filtersBefore = JSON.stringify(settings.filters);
     $('#adminOpen').hidden = !MY_ADMIN;
-    $('#settings').hidden = false;
+    openFade($('#settings'));
   }
-  function closeSettings() { capturing = ''; $('#settings').hidden = true; }
+  function closeSettings() { capturing = ''; closeFade($('#settings')); }
   function saveSettings() {
     var checked = $('input[name="micmode"]:checked');
     settings.mode = checked ? checked.value : 'open';
@@ -3352,6 +3529,7 @@
       settings.filters[cb.dataset.filter] = !!cb.checked;
     });
     LS.set('radio.settings', settings);
+    hostSync();
     closeSettings();
     // Фильтры применяются к захвату звука, поэтому живой микрофон надо пересобрать.
     var lp = room && room.localParticipant;
@@ -3524,9 +3702,9 @@
     profileNote('');
     paintProfilePreview();
     renderSwatches();
-    $('#profile').hidden = false;
+    openFade($('#profile'));
   }
-  function closeProfile() { $('#profile').hidden = true; }
+  function closeProfile() { closeFade($('#profile')); }
 
   function saveProfile() {
     var name = $('#pfName').value.trim();
@@ -3590,10 +3768,10 @@
     closeSettings();
     frNote('');
     renderFriends();
-    $('#friends').hidden = false;
+    openFade($('#friends'));
     refreshFriends();
   }
-  function closeFriends() { $('#friends').hidden = true; }
+  function closeFriends() { closeFade($('#friends')); }
 
   function frNote(text) {
     var n = $('#frNote');
@@ -3642,10 +3820,10 @@
     closeSettings();
     $('#adNote').hidden = true;
     renderAdmin();
-    $('#admin').hidden = false;
+    openFade($('#admin'));
     refreshDirectory().then(function () { if (!$('#admin').hidden) renderAdmin(); });
   }
-  function closeAdmin() { $('#admin').hidden = true; }
+  function closeAdmin() { closeFade($('#admin')); }
 
   function adNote(text) {
     var n = $('#adNote');
@@ -3717,14 +3895,17 @@
     $('#app').classList.remove('no-chat');
     $('#chat').classList.add('open');
     $('#side').classList.remove('open');
-    if (drawerMode()) $('#scrim').hidden = false;
+    if (drawerMode()) openFade($('#scrim'));
   }
   function openSide() {
     $('#side').classList.add('open');
     $('#chat').classList.remove('open');
-    if (drawerMode()) $('#scrim').hidden = false;
+    if (drawerMode()) openFade($('#scrim'));
   }
-  function closeDrawers() { $('#chat').classList.remove('open'); $('#side').classList.remove('open'); $('#scrim').hidden = true; }
+  function closeDrawers() {
+    $('#chat').classList.remove('open'); $('#side').classList.remove('open');
+    closeFade($('#scrim'));
+  }
   function closeChat() {
     if (drawerMode()) closeDrawers();
     else $('#app').classList.add('no-chat');
@@ -3752,6 +3933,7 @@
 
   function connect() {
     if (!TOKEN) {
+      $('#empty').classList.remove('fresh'); void $('#empty').offsetWidth; $('#empty').classList.add('fresh');
       $('#empty').hidden = false; $('#people').hidden = true; $('#screenTile').hidden = true;
       state.connected = false; renderStageHead(); syncControls();
       openGate('login');
@@ -3867,12 +4049,19 @@
     if (!MY_LOGIN) { openGate('login'); return; }
     HOME_OPEN = true;
     renderHome();
-    $('#home').hidden = false;
+    openFade($('#home'));
+    // Карточки внутри перерисовываются при каждом обновлении людей. Анимацию вешаем
+    // не на них самих, а на метку у главной: иначе список мигал бы при каждом опросе.
+    var home = $('#home');
+    home.classList.remove('entering');
+    void home.offsetWidth;
+    home.classList.add('entering');
+    setTimeout(function () { home.classList.remove('entering'); }, 900);
   }
 
   function closeHome() {
     HOME_OPEN = false;
-    $('#home').hidden = true;
+    closeFade($('#home'));
   }
 
   // Уйти из канала на главную: связь рвём, вид возвращаем к спискам.
@@ -4055,10 +4244,10 @@
     $('#invMade').hidden = true;
     $('#invLink').value = '';
     $('#invList').innerHTML = '';
-    $('#invite').hidden = false;
+    openFade($('#invite'));
     loadInvites(sp.id);
   }
-  function closeInvite() { $('#invite').hidden = true; INVITE_SPACE = ''; }
+  function closeInvite() { closeFade($('#invite')); INVITE_SPACE = ''; }
 
   function loadInvites(spaceId) {
     apiGet('/invites?space=' + encodeURIComponent(spaceId)).then(function (d) {
@@ -4464,6 +4653,7 @@
     }
     settings.keys[which] = code;
     LS.set('radio.settings', settings);
+    hostSync();
     paintBinds();
     toast(keyLabel(code) + ' — ' + BIND_NAMES[which]);
   }
@@ -4526,6 +4716,19 @@
   }, true);
 
   window.addEventListener('blur', function () { releasePtt(); });
+
+  // Настольное приложение (Electron) подсовывает window.talkHost: клавиши и кнопки мыши приходят
+  // из окна-обёртки и тогда, когда поверх игра. Туда же уезжают бинды и режим микрофона, чтобы
+  // обёртка знала, какие клавиши слушать, и не срабатывала дважды на своём же окне.
+  var TALK_HOST = window.talkHost || null;
+  function hostSync() {
+    if (!TALK_HOST) return;
+    try { TALK_HOST.setBinds(settings.keys); TALK_HOST.setMode(settings.mode); } catch (e) {}
+  }
+  if (TALK_HOST && TALK_HOST.onKey) {
+    TALK_HOST.onKey(function (which, down) { if (down) bindDown(which); else bindUp(which); });
+    hostSync();
+  }
 
   // Кнопки биндов: нажал — слушаем следующую клавишу.
   $('#binds').addEventListener('click', function (e) {
