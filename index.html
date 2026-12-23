@@ -9,6 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>
+  // Тема выбирается в настройках и помнится на этом устройстве. Ставим её прямо здесь,
+  // до первой отрисовки, иначе светлая страница успеет мигнуть тёмной.
+  (function () {
+    var t = 'light';
+    try { t = localStorage.getItem('radio.theme') || '"light"'; t = JSON.parse(t); } catch (e) { t = 'light'; }
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
   /* Layout: full-window console — spaces rail | channels | voice stage | chat */
   *, *::before, *::after { box-sizing: border-box; }
@@ -19,71 +28,54 @@
     --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    color-scheme: dark;
-    --bg: #070A0C;
-    --panel: #0E1417;
-    --panel2: #141C20;
-    --panel3: #1B2529;
-    --line: #223037;
-    --line2: #2C3C44;
-    --fg: #E9F0F2;
-    --dim: #94A7AE;
-    --faint: #64777E;
-    --accent: #F2A53B;
-    --accent2: #FFC978;
-    --on-accent: #17110A;
-    --tint: rgba(242, 165, 59, .13);
-    --live: #4FDB9A;
-    --live-tint: rgba(79, 219, 154, .15);
-    --danger: #F0604E;
-    --danger-tint: rgba(240, 96, 78, .14);
+    /* Палитра — мягкие цвета эстонского флага: синий, чёрный, белый.
+       Синий приглушён до стального, чёрный — до графита, белый — до молочного;
+       так флаг читается в интерфейсе, но не режет глаз. Тема по умолчанию светлая. */
+    color-scheme: light;
+    --bg: #E7EDF3;
+    --panel: #F4F7FA;
+    --panel2: #FFFFFF;
+    --panel3: #E4EBF1;
+    --line: #D2DDE6;
+    --line2: #BFCDD9;
+    --fg: #1C2329;
+    --dim: #55636E;
+    --faint: #8496A3;
+    --accent: #2F6E9E;
+    --accent2: #4E8CBC;
+    --on-accent: #FFFFFF;
+    --tint: rgba(47, 110, 158, .12);
+    --live: #2E8F72;
+    --live-tint: rgba(46, 143, 114, .14);
+    --danger: #B8574F;
+    --danger-tint: rgba(184, 87, 79, .12);
+    --brand-plate: #212930;      /* подложка под белый знак платформы */
     --radius: 14px;
-    --shadow: 0 30px 80px rgba(0, 0, 0, .55);
+    --shadow: 0 30px 80px rgba(28, 45, 58, .16);
   }
 
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      color-scheme: light;
-      --bg: #DCE3E5;
-      --panel: #F4F7F8;
-      --panel2: #FFFFFF;
-      --panel3: #E9EFF1;
-      --line: #D3DCE0;
-      --line2: #C3CFD4;
-      --fg: #0E1619;
-      --dim: #4F6269;
-      --faint: #7E8F95;
-      --accent: #A2600C;
-      --accent2: #8B5209;
-      --on-accent: #FFF8EC;
-      --tint: rgba(162, 96, 12, .1);
-      --live: #0B845B;
-      --live-tint: rgba(11, 132, 91, .13);
-      --danger: #BF3A2A;
-      --danger-tint: rgba(191, 58, 42, .12);
-      --shadow: 0 30px 80px rgba(20, 35, 40, .16);
-    }
-  }
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --bg: #DCE3E5;
-    --panel: #F4F7F8;
-    --panel2: #FFFFFF;
-    --panel3: #E9EFF1;
-    --line: #D3DCE0;
-    --line2: #C3CFD4;
-    --fg: #0E1619;
-    --dim: #4F6269;
-    --faint: #7E8F95;
-    --accent: #A2600C;
-    --accent2: #8B5209;
-    --on-accent: #FFF8EC;
-    --tint: rgba(162, 96, 12, .1);
-    --live: #0B845B;
-    --live-tint: rgba(11, 132, 91, .13);
-    --danger: #BF3A2A;
-    --danger-tint: rgba(191, 58, 42, .12);
-    --shadow: 0 30px 80px rgba(20, 35, 40, .16);
+  /* Тёмный вариант — тот же флаг, но с чёрной стороны: графит вместо белого. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12171C;
+    --panel: #171E24;
+    --panel2: #1D252C;
+    --panel3: #252F37;
+    --line: #2F3A43;
+    --line2: #3C4852;
+    --fg: #E8EEF3;
+    --dim: #A1AFB9;
+    --faint: #6E7E8A;
+    --accent: #6BA5D2;
+    --accent2: #93C2E4;
+    --on-accent: #10161A;
+    --tint: rgba(107, 165, 210, .15);
+    --live: #5FC8A2;
+    --live-tint: rgba(95, 200, 162, .15);
+    --danger: #E68B84;
+    --danger-tint: rgba(230, 139, 132, .14);
+    --brand-plate: #212930;
+    --shadow: 0 30px 80px rgba(0, 0, 0, .55);
   }
 
   body {
@@ -136,16 +128,25 @@
   .rail-brand {
     width: 44px; height: 44px;
     border-radius: 14px;
-    background: linear-gradient(150deg, var(--accent2), var(--accent));
-    color: var(--on-accent);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 19px;
+    background: var(--brand-plate);
     display: grid; place-items: center;
-    box-shadow: 0 8px 22px -10px var(--accent);
+    padding: 5px 7px;
+    overflow: hidden;
+    box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .7);
     margin-bottom: 6px;
     user-select: none;
   }
+  .rail-brand img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* Список пространств: каждое — кнопка с первой буквой названия. */
+  .rail-spaces { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+  .rail-btn.space {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+  }
+  .rail-btn.space.active { background: var(--tint); }
+  .rail-btn.space.empty { border-style: dashed; color: var(--faint); }
   .rail-btn {
     width: 44px; height: 44px;
     border-radius: 14px;
@@ -180,8 +181,7 @@
     padding: 15px 16px 13px;
     border-bottom: 1px solid var(--line);
   }
-  /* Аватарка платформы. Логотип белый с фиолетовым, поэтому лежит на тёмной
-     подложке — иначе на светлой теме он бы пропал. */
+  /* ——— 1TALK ——— */
   .brand-av {
     width: 52px;
     height: 52px;
@@ -190,8 +190,10 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    padding: 2px;
-    background: #0E1417;
+    padding: 5px 8px;
+    /* Знак платформы белый на прозрачном: держим его на графитовой подложке,
+       иначе на светлой теме он бы пропал. */
+    background: var(--brand-plate);
     box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .8);
   }
   .brand-av img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -856,6 +858,41 @@
     color: var(--faint);
   }
   .keys span { border: 1px solid var(--line2); border-radius: 6px; padding: 4px 8px; }
+  /* Бинды: строка на действие, клавиша показывается кнопкой и ловится нажатием. */
+  .binds { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 14px; }
+  .bind-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2);
+  }
+  .bind-row span { font-size: 13px; }
+  .bind-row small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .bind-key {
+    flex: none; min-width: 74px; text-align: center;
+    border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+    color: var(--fg); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .04em;
+    padding: 6px 10px; cursor: pointer;
+  }
+  .bind-key:hover { border-color: var(--accent); color: var(--accent); }
+  .bind-key.waiting { border-color: var(--accent); background: var(--tint); color: var(--accent); }
+  .pop-field { display: block; margin: 0 0 10px; }
+  .pop-field span { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); letter-spacing: .04em; margin-bottom: 5px; }
+  .pop-input {
+    width: 100%; background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
+    padding: 7px 9px; color: var(--fg); font: inherit; font-size: 13px; outline: none;
+  }
+  .pop-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .pop-acts { display: flex; gap: 7px; }
+  .pop-acts .btn { flex: 1; width: auto; padding: 8px 10px; font-size: 12.5px; }
+  .ad-cat {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--faint); padding: 10px 8px 3px;
+  }
+  .ad-select {
+    flex: none; max-width: 42%; background: var(--panel); border: 1px solid var(--line2); border-radius: 9px;
+    padding: 8px 9px; color: var(--fg); font: inherit; font-size: 12.5px; outline: none;
+  }
+  .ad-select:focus { border-color: var(--accent); }
+  .ad-flags { font-family: var(--font-mono); font-size: 10px; color: var(--faint); flex: none; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
   .btn {
     border: 0;
@@ -939,7 +976,7 @@
     position: fixed; inset: 0; z-index: 60;
     display: flex; align-items: center; justify-content: center;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    background: radial-gradient(120% 90% at 50% 0%, rgba(242, 165, 59, .10), transparent 62%), var(--bg);
+    background: radial-gradient(120% 90% at 50% 0%, var(--tint), transparent 62%), var(--bg);
     overflow-y: auto;
   }
   .gate[hidden] { display: none; }
@@ -951,7 +988,7 @@
   .gate-brand { display: flex; align-items: center; gap: 11px; }
   .gate-logo {
     width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
-    background: linear-gradient(160deg, var(--accent), var(--accent2)); color: var(--on-accent);
+    background: var(--brand-plate); color: #fff;
     display: grid; place-items: center; font-family: var(--font-display); font-size: 19px; font-weight: 600;
   }
   .gate-brand b { display: block; font-family: var(--font-display); font-size: 16px; font-weight: 500; }
@@ -1086,6 +1123,94 @@
   .chat-hint { font-size: 12px; color: var(--faint); line-height: 1.5; text-align: center; padding: 18px 8px; }
   .pop-about { margin: 0 0 10px !important; padding-bottom: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .ch-dm .on-dot { margin-left: auto; flex: none; }
+
+  /* ── главная: куда подключиться и кто в сети ── */
+  .home { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; }
+  .home[hidden] { display: none; }
+  .home-inner { max-width: 1080px; margin: 0 auto; padding: 26px 22px 40px; display: flex; flex-direction: column; gap: 18px; }
+  .home-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .home-logo { width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--brand-plate); padding: 5px; display: flex; }
+  .home-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .home-title { display: flex; flex-direction: column; min-width: 0; }
+  .home-title b { font-size: 19px; font-weight: 700; letter-spacing: .2px; }
+  .home-title small { font-size: 12px; color: var(--faint); font-family: var(--font-mono); }
+  .home-online { font-size: 12px; color: var(--live); border: 1px solid var(--line); border-radius: 20px; padding: 4px 10px; background: var(--panel2); }
+  .home-top-acts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .home-live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); box-shadow: var(--shadow); }
+  .home-live[hidden] { display: none; }
+  .home-live b { font-size: 14px; }
+  .home-live small { font-size: 11.5px; color: var(--faint); font-family: var(--font-mono); }
+  .home-live .btn:first-of-type { margin-left: auto; }
+  .home-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 820px) { .home-cols { grid-template-columns: minmax(0, 1fr); } }
+  .home-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .home-h { margin: 6px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .home-spaces { display: flex; flex-direction: column; gap: 7px; }
+  .home-card { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+  .home-card:hover { border-color: var(--line2); }
+  .home-chip { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--tint); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .home-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .home-info b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-info small { font-size: 11.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-acts { display: flex; gap: 6px; flex: none; }
+  .home-empty { font-size: 12.5px; color: var(--faint); line-height: 1.5; padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 12px; }
+  .home-add { align-self: flex-start; }
+  .home-list { max-height: 46vh; }
+
+  /* ── приглашение на пространство ── */
+  .inv-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .inv-field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+  .inv-field > span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .inv-field .ad-select { width: 100%; }
+  .inv-made { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .inv-made[hidden] { display: none; }
+  .inv-made .ad-input { font-family: var(--font-mono); font-size: 11.5px; }
+
+  /* ── галочки в настройках ── */
+  .checks { display: flex; flex-direction: column; gap: 7px; }
+  .check { display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); cursor: pointer; }
+  .check:hover { border-color: var(--line2); }
+  .check input { margin: 2px 0 0; flex: none; accent-color: var(--accent); width: 15px; height: 15px; }
+  .check span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .check b { font-size: 13px; font-weight: 600; }
+  .check small { font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+  .hint { margin: 0; font-size: 11.5px; color: var(--faint); line-height: 1.5; }
+
+  /* ── реакции под сообщением ── */
+  .msg .reacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .react {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px;
+    border: 1px solid var(--line); border-radius: 20px; background: var(--panel2);
+    cursor: pointer; font: inherit; line-height: 1.5; color: var(--dim);
+  }
+  .react:hover { border-color: var(--line2); background: var(--panel3); }
+  .react.mine { border-color: var(--accent); background: var(--tint); color: var(--accent); }
+  .react-emo { font-size: 14px; line-height: 1.2; }
+  .react-img { width: 17px; height: 17px; object-fit: contain; display: block; }
+  .react-n { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+
+  /* ── выбор эмодзи ── */
+  .emoji-grid { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 8px; }
+  .emoji-cell {
+    width: 32px; height: 32px; border: 1px solid transparent; border-radius: 9px; background: transparent;
+    cursor: pointer; font-size: 18px; line-height: 1; display: grid; place-items: center; padding: 0;
+  }
+  .emoji-cell:hover { background: var(--panel3); border-color: var(--line2); }
+  .emoji-cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .emoji-wrap { position: relative; display: inline-flex; }
+  .emoji-del {
+    position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; border-radius: 50%;
+    border: 1px solid var(--line2); background: var(--panel2); color: var(--faint);
+    font-size: 10px; line-height: 1; cursor: pointer; display: none; place-items: center; padding: 0;
+  }
+  .emoji-wrap:hover .emoji-del { display: grid; }
+  .emoji-del:hover { color: var(--danger); border-color: var(--danger); }
+  .pop-head b .react-img { display: inline-block; vertical-align: -3px; }
+  .pop-head b .react-emo { font-size: 16px; }
+  .pop-head b .react-n { color: var(--dim); }
+  .who-list { display: flex; flex-direction: column; gap: 3px; max-height: 190px; overflow-y: auto; margin-bottom: 8px; }
+  .who-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+  .who-row:hover { background: var(--panel3); }
 </style>
 <script src="livekit-client.umd.min.js"></script>
 <script>
@@ -1098,12 +1223,11 @@
 
 <div class="app" id="app">
   <nav class="rail" aria-label="Пространства">
-    <div class="rail-brand" title="1TALK">1</div>
-    <button class="rail-btn active" id="railFriends" type="button" title="Друзья" aria-label="Друзья и чёрный список">Д</button>
-    <button class="rail-btn" type="button" title="Катка" aria-label="Пространство «Катка»">К</button>
-    <button class="rail-btn" type="button" title="Кино" aria-label="Пространство «Кино»">Ф</button>
+    <div class="rail-brand" title="1TALK"><img src="logo.png" alt="1TALK"></div>
+    <div class="rail-spaces" id="railSpaces"></div>
     <div class="rail-sep" aria-hidden="true"></div>
-    <button class="rail-btn add" id="railAdd" type="button" title="Управление каналами" aria-label="Управление каналами">+</button>
+    <button class="rail-btn" id="railFriends" type="button" title="Друзья" aria-label="Друзья и чёрный список">Д</button>
+    <button class="rail-btn add" id="railAdd" type="button" title="Новое пространство" aria-label="Создать пространство">+</button>
   </nav>
 
   <aside class="side" id="side" aria-label="Каналы">
@@ -1231,6 +1355,92 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="pop" id="pop" hidden></div>
 
+<!-- главная: куда подключиться и кто в сети. Сюда человек попадает после входа. -->
+<div class="home" id="home" hidden>
+  <div class="home-inner">
+    <header class="home-top">
+      <span class="home-logo"><img src="logo.png" alt="1TALK"></span>
+      <div class="home-title">
+        <b>1TALK</b>
+        <small id="homeName">—</small>
+      </div>
+      <span class="home-online" id="homeOnline">—</span>
+      <div class="home-top-acts">
+        <button class="btn ghost sm" id="homeReload" type="button">Обновить</button>
+        <button class="btn ghost sm" id="homeProfile" type="button">Профиль</button>
+        <button class="btn ghost sm" id="homeSettings" type="button">Настройки</button>
+      </div>
+    </header>
+
+    <div class="home-live" id="homeLive" hidden>
+      <span class="on-dot" aria-hidden="true"></span>
+      <b id="homeLiveName">канал</b>
+      <small id="homeLiveNum">—</small>
+      <button class="btn ghost sm" id="homeLiveBack" type="button">Вернуться в канал</button>
+      <button class="btn ghost sm" id="homeLiveLeave" type="button">Выйти из канала</button>
+    </div>
+
+    <div class="home-cols">
+      <section class="home-sec">
+        <h2 class="home-h">Куда подключиться</h2>
+        <div class="home-spaces" id="homeSpaces"></div>
+        <h2 class="home-h">Друзья</h2>
+        <div class="ppl-list home-list" id="homeFriends"></div>
+      </section>
+      <section class="home-sec">
+        <h2 class="home-h">Люди на платформе</h2>
+        <div class="ppl-list home-list" id="homePeople"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- приглашение на пространство: срок и сколько людей -->
+<div class="modal" id="invite" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="invTitle">
+    <div class="modal-head">
+      <h2 id="invTitle">Приглашение</h2>
+      <button class="icon-btn" id="invClose" type="button" aria-label="Закрыть">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="gate-note bad" id="invNote" hidden></div>
+    <div class="inv-form">
+      <label class="inv-field">
+        <span>срок действия</span>
+        <select class="ad-select" id="invTtl">
+          <option value="0">бессрочно</option>
+          <option value="1800">30 минут</option>
+          <option value="3600">1 час</option>
+          <option value="21600">6 часов</option>
+          <option value="43200">12 часов</option>
+          <option value="86400">сутки</option>
+          <option value="604800">7 дней</option>
+        </select>
+      </label>
+      <label class="inv-field">
+        <span>сколько людей</span>
+        <select class="ad-select" id="invCap">
+          <option value="0">без ограничения</option>
+          <option value="1">1 человек</option>
+          <option value="5">5 человек</option>
+          <option value="10">10 человек</option>
+          <option value="25">25 человек</option>
+          <option value="50">50 человек</option>
+          <option value="100">100 человек</option>
+        </select>
+      </label>
+      <button class="btn" id="invMake" type="button">Создать ссылку</button>
+    </div>
+    <div class="inv-made" id="invMade" hidden>
+      <input class="ad-input" id="invLink" readonly aria-label="Ссылка-приглашение">
+      <button class="btn ghost" id="invCopy" type="button">Скопировать</button>
+    </div>
+    <div class="cat">Заведённые ссылки</div>
+    <div class="ad-list" id="invList"></div>
+  </div>
+</div>
+
 <div class="modal" id="settings" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="modal-head">
@@ -1245,6 +1455,17 @@
       <button class="btn ghost" id="adminOpen" type="button" hidden>Управление</button>
     </div>
     <fieldset class="field">
+      <legend>Оформление</legend>
+      <label class="radio">
+        <input type="radio" name="theme" value="light">
+        <span><b>Светлая</b><small>Мягкие цвета эстонского флага: молочный, стальной синий, графит</small></span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="theme" value="dark">
+        <span><b>Тёмная</b><small>Тот же флаг с чёрной стороны: графит и приглушённый синий</small></span>
+      </label>
+    </fieldset>
+    <fieldset class="field">
       <legend>Микрофон</legend>
       <label class="radio">
         <input type="radio" name="micmode" value="open">
@@ -1252,14 +1473,52 @@
       </label>
       <label class="radio">
         <input type="radio" name="micmode" value="ptt">
-        <span><b>1TALK</b><small>Передача только пока держишь пробел</small></span>
+        <span><b>1TALK</b><small>Передача только пока держишь клавишу передачи</small></span>
       </label>
     </fieldset>
-    <div class="keys">
-      <span>M — микрофон</span>
-      <span>D — наушники</span>
-      <span>Пробел — передача</span>
-    </div>
+    <fieldset class="field">
+      <legend>Шумоподавление и фильтры</legend>
+      <div class="checks" id="filters">
+        <label class="check">
+          <input type="checkbox" data-filter="noise">
+          <span><b>Шумоподавление</b><small>Убирает гул вентилятора, шипение и шорох вокруг</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" data-filter="echo">
+          <span><b>Эхо-подавление</b><small>Не даёт звуку из наушников вернуться в микрофон</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" data-filter="gain">
+          <span><b>Выравнивание громкости</b><small>Тихий голос подтягивает, громкий придерживает</small></span>
+        </label>
+      </div>
+      <p class="hint">Фильтры берёт звуковая система браузера, наружу ничего не уходит. Смена вступает в силу сразу — живой микрофон пересобирается.</p>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Горячие клавиши</legend>
+      <div class="binds" id="binds">
+        <div class="bind-row">
+          <span>Микрофон<small>включить и выключить</small></span>
+          <button class="bind-key" type="button" data-bind="mic"></button>
+        </div>
+        <div class="bind-row">
+          <span>Наушники<small>звук собеседников</small></span>
+          <button class="bind-key" type="button" data-bind="deaf"></button>
+        </div>
+        <div class="bind-row">
+          <span>Передача<small>держи, пока говоришь (режим 1TALK)</small></span>
+          <button class="bind-key" type="button" data-bind="ptt"></button>
+        </div>
+        <div class="bind-row">
+          <span>Экран<small>показать или спрятать трансляцию</small></span>
+          <button class="bind-key" type="button" data-bind="screen"></button>
+        </div>
+        <div class="bind-row">
+          <span>Выход из канала<small>выйти в списки, не выходя из аккаунта</small></span>
+          <button class="bind-key" type="button" data-bind="leave"></button>
+        </div>
+      </div>
+    </fieldset>
     <div class="modal-foot">
       <button class="btn ghost" id="setCancel" type="button">Отмена</button>
       <button class="btn" id="setSave" type="button">Сохранить</button>
@@ -1353,10 +1612,17 @@
       </button>
     </div>
     <div class="gate-note bad" id="adNote" hidden></div>
+    <div class="cat">Пространства</div>
+    <div class="ad-list" id="adSpaces"></div>
+    <form class="add-row" id="adSpaceForm" autocomplete="off">
+      <input id="adSpaceName" type="text" placeholder="название нового пространства" maxlength="32">
+      <button class="btn" type="submit">Создать</button>
+    </form>
     <div class="cat">Голосовые каналы</div>
     <div class="ad-list" id="adChannels"></div>
     <form class="add-row" id="adAddForm" autocomplete="off">
       <input id="adAddName" type="text" placeholder="название нового канала" maxlength="32">
+      <select class="ad-select" id="adAddSpace" aria-label="В какое пространство"></select>
       <button class="btn" type="submit">Создать</button>
     </form>
     <div class="cat">Люди</div>
@@ -1612,6 +1878,7 @@
         buildPeople();
         if (!editingId) renderChat(false);
         if (!$('#friends').hidden) renderFriends();
+        if (HOME_OPEN) renderHome();
       }
       return changed;
     }).catch(function () { return false; });
@@ -1634,6 +1901,7 @@
       renderChannels();
       renderPeople();
       if (!$('#friends').hidden) renderFriends();
+      if (HOME_OPEN) renderHome();
     }).catch(function () {});
   }
 
@@ -1682,6 +1950,16 @@
     refreshFriends();
     refreshChannels();
     loadMessages(true);
+    loadEmoji();
+    // Вошедшего встречает главная: куда подключиться и кто в сети. В канал он попадает
+    // сам, нажав «Войти» на своём пространстве (или по ссылке-приглашению).
+    openHome();
+    renderHome();
+    if (PENDING_INVITE) {
+      var code = PENDING_INVITE;
+      PENDING_INVITE = '';
+      setTimeout(function () { useInvite(code); }, 400);
+    }
   }
 
   function submitGate(ev) {
@@ -1747,6 +2025,9 @@
   // Свой вход важнее ссылки-приглашения. Иначе, открыв ссылку с чужим пропуском, человек выглядит
   // вошедшим, а на самом деле сидит под чужим именем — и каналы у него не переключаются.
   var INVITE = params.get('t') || '';
+  // Ссылка-приглашение на пространство: ?i=код. Заходить по ней надо уже вошедшим,
+  // поэтому код придерживаем и разыгрываем сразу после входа.
+  var INVITE_CODE = (params.get('i') || '').trim();
   var TOKEN = (SESSION && SESSION.token) || INVITE || '';
 
   // Лечим испорченную сессию: раньше служба входа не отдавала login, и он мог сохраниться
@@ -1784,43 +2065,93 @@
     clip: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3l8-8"/></svg>',
     check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     x: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    block: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>'
+    block: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>',
+    smile: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/></svg>'
   };
 
-  var CHANNELS = [
-    { id: 'priv', name: 'привал' },
-    { id: 'katka', name: 'катка' },
-    { id: 'kino', name: 'кино' },
-    { id: 'quiet', name: 'тихая' }
+  // Пространства (они же серверы): у каждого своё имя и свои каналы. Разметку держит
+  // служба, страница показывает её целиком. Каналы храним ещё и плоским списком:
+  // по нему ищется название канала, история чата и права.
+  var SPACES = [
+    { id: 'shome', name: 'Общий', channels: [
+      { id: 'priv', name: 'привал' },
+      { id: 'katka', name: 'катка' },
+      { id: 'kino', name: 'кино' },
+      { id: 'quiet', name: 'тихая' }
+    ] }
   ];
+  var CHANNELS = SPACES[0].channels.slice();
   var channelsSig = '';
+  var ACTIVE_SPACE = LS.get('radio.space', '') || '';
+
+  function spaceOf(id) {
+    for (var i = 0; i < SPACES.length; i++) if (SPACES[i].id === id) return SPACES[i];
+    return null;
+  }
+  function currentSpace() {
+    return spaceOf(ACTIVE_SPACE) || SPACES[0] || null;
+  }
+  // Пространство своё, если его завёл ты сам (или ты хозяин платформы). Только такое
+  // и можно переименовать, удалить, завести в нём канал или позвать по ссылке.
+  function spaceMine(sp) {
+    if (!sp) return false;
+    return MY_ADMIN || (!!sp.owner && sp.owner === MY_LOGIN);
+  }
+  function spaceChannels(id) {
+    var sp = id ? spaceOf(id) : currentSpace();
+    return sp ? sp.channels : [];
+  }
+  function spaceLetter(name) {
+    var s = String(name || '').trim();
+    return s ? s.charAt(0).toUpperCase() : '·';
+  }
+  // Открытое пространство помним на этом устройстве. Если его снесли, молча
+  // встаём на первое оставшееся — иначе человек остался бы без каналов вовсе.
+  function ensureActiveSpace() {
+    if (!SPACES.length) return;
+    if (!spaceOf(ACTIVE_SPACE)) {
+      ACTIVE_SPACE = SPACES[0].id;
+      LS.set('radio.space', ACTIVE_SPACE);
+    }
+  }
 
   function roomTitle(id) {
     for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i].id === id) return CHANNELS[i].name;
     return id || 'канал';
   }
 
-  function applyChannels(list) {
-    if (!Array.isArray(list) || !list.length) return;
-    CHANNELS = list;
-    channelsSig = JSON.stringify(list);
+  function applyRooms(spaces, channels) {
+    if (Array.isArray(spaces) && spaces.length) SPACES = spaces;
+    if (Array.isArray(channels) && channels.length) CHANNELS = channels;
+    else CHANNELS = [];
+    if (!CHANNELS.length) {
+      SPACES.forEach(function (sp) {
+        sp.channels.forEach(function (c) { if (c && c.id) CHANNELS.push(c); });
+      });
+    }
+    channelsSig = JSON.stringify([SPACES, CHANNELS]);
+    ensureActiveSpace();
+    renderSpaces();
     renderChannels();
     renderStageHead();
   }
 
+  // Старое имя осталось для ответов службы, где нет разметки пространств.
+  function applyChannels(list) { applyRooms(null, list); }
+
   function refreshChannels() {
-    return fetch(AUTH_URL + '/channels').then(function (r) { return r.json(); }, function () { return null; }).then(function (d) {
+    // С пропуском: служба показывает только те пространства, куда человек впущен.
+    return apiGet('/channels').then(function (d) { return d; }, function () { return null; }).then(function (d) {
       if (!d || !Array.isArray(d.channels) || !d.channels.length) return;
       if (typeof d.online === 'number') setOnline(d.online);
-      var sig = JSON.stringify(d.channels);
+      var sig = JSON.stringify([d.spaces || null, d.channels]);
       if (sig === channelsSig) return;
-      channelsSig = sig;
-      CHANNELS = d.channels;
-      renderChannels();
-      renderStageHead();
-      // Канал, в котором сидим, хозяин мог удалить — уходим в первый оставшийся.
+      applyRooms(d.spaces, d.channels);
+      // Канал, в котором сидим, хозяин мог удалить — уходим в первый оставшийся
+      // в своём пространстве.
       if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
-        joinChannel(CHANNELS[0], true);
+        var first = spaceChannels(ACTIVE_SPACE)[0];
+        if (first) joinChannel(first, true);
       }
     }).catch(function () {});
   }
@@ -1839,7 +2170,16 @@
     return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
   }
 
-  var settings = Object.assign({ mode: 'open' }, LS.get('radio.settings', {}));
+  // Настройки помним на этом устройстве: тема, режим микрофона, фильтры, свои горячие клавиши.
+  var settings = Object.assign({
+    mode: 'open', theme: 'light', keys: {},
+    filters: { noise: true, echo: true, gain: true }
+  }, LS.get('radio.settings', {}));
+  settings.keys = Object.assign({}, DEFAULT_KEYS, settings.keys || {});
+  settings.filters = Object.assign({ noise: true, echo: true, gain: true }, settings.filters || {});
+  delete settings.keys.__proto__;
+  delete settings.filters.__proto__;
+  LS.set('radio.theme', settings.theme === 'dark' ? 'dark' : 'light');
   var vols = LS.get('radio.vols', {});
   var localMuted = LS.get('radio.localmuted', []);
   if (!Array.isArray(localMuted)) localMuted = [];
@@ -1921,20 +2261,129 @@
     });
   }
 
+  /* ── rail: пространства ──────────────────────────── */
+
+  // Каждое пространство — кнопка с первой буквой названия. Клик открывает его каналы,
+  // правый клик (у хозяина) — карточку с переименованием и удалением.
+  function renderSpaces() {
+    var host = $('#railSpaces');
+    if (!host) return;
+    host.innerHTML = '';
+    SPACES.forEach(function (sp) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rail-btn space' + (sp.id === ACTIVE_SPACE ? ' active' : '');
+      b.dataset.space = sp.id;
+      b.title = sp.name + ' · каналов: ' + sp.channels.length + (MY_ADMIN ? '\nправый клик — переименовать или удалить' : '');
+      b.setAttribute('aria-label', 'Пространство «' + sp.name + '»');
+      b.textContent = spaceLetter(sp.name);
+      host.appendChild(b);
+    });
+    var add = $('#railAdd');
+    add.title = 'Завести своё пространство';
+    add.setAttribute('aria-label', add.title);
+  }
+
+  // Завести своё пространство: имя спрашиваем тут же, канал «общий» служба создаёт сама.
+  function createSpace() {
+    if (!MY_LOGIN) { openGate('login', 'Своё пространство можно завести после входа.'); return; }
+    var name = window.prompt('Как назвать пространство?', HOME_OPEN ? 'Моё' : 'Новое');
+    if (name === null) return;
+    name = String(name).trim();
+    if (!name) { toast('Без названия не заведём'); return; }
+    authFetch('/spaces/add', { name: name }, TOKEN).then(function (d) {
+      applyRooms(d.spaces, d.channels);
+      toast('Пространство «' + name + '» заведено');
+      if (d.id) setActiveSpace(d.id, true);
+      renderSpaces();
+      renderChannels();
+      if (HOME_OPEN) renderHome();
+      var ch = null;
+      CHANNELS.forEach(function (c) { if (c.id === d.channel) ch = c; });
+      if (ch && !HOME_OPEN) joinChannel(ch, true);
+    }).catch(function (e) { toast(e.message || 'Не получилось завести пространство'); });
+  }
+
+  function setActiveSpace(id, quiet) {
+    var sp = spaceOf(id);
+    if (!sp) return;
+    var moved = sp.id !== ACTIVE_SPACE;
+    ACTIVE_SPACE = sp.id;
+    LS.set('radio.space', sp.id);
+    renderSpaces();
+    renderChannels();
+    var first = sp.channels[0];
+    // Переключая пространство, заходим в его первый канал: так же ведёт себя привычный мессенджер.
+    if (!quiet && moved && first && MY_LOGIN && first.id !== ROOM_NAME) joinChannel(first, true);
+    else renderStageHead();
+    if (!$('#admin').hidden) renderAdmin();
+  }
+
+  // Карточка пространства: у хозяина — переименование и удаление.
+  function openSpaceCard(id, x, y) {
+    var sp = spaceOf(id);
+    if (!sp) return;
+    if (!spaceMine(sp)) {
+      toast(sp.owner ? 'Это пространство завёл ' + nameOf(sp.owner, sp.owner) : 'Это пространство завёл кто-то другой');
+      return;
+    }
+    pop.innerHTML =
+      '<div class="pop-head"><b>' + esc(sp.name) + '</b><small>каналов: ' + sp.channels.length + '</small></div>' +
+      '<label class="pop-field"><span>название пространства</span>' +
+        '<input class="pop-input" id="spName" maxlength="32" autocomplete="off"></label>' +
+      '<div class="pop-acts">' +
+        '<button class="btn" id="spSave" type="button">Сохранить</button>' +
+        '<button class="btn ghost" id="spDel" type="button">Удалить</button>' +
+      '</div>';
+    var inp = $('#spName', pop);
+    inp.value = sp.name;
+    placePop(x, y);
+    inp.focus();
+    inp.select();
+    $('#spSave', pop).addEventListener('click', function () {
+      var name = inp.value.trim();
+      if (!name) { toast('Название не должно быть пустым'); return; }
+      authFetch('/spaces/rename', { id: sp.id, name: name }, TOKEN).then(function (d) {
+        applyRooms(d.spaces, d.channels);
+        closePop();
+        toast('Пространство переименовано');
+        if (!$('#admin').hidden) renderAdmin();
+      }).catch(function (e) { toast(e.message || 'Не получилось'); });
+    });
+    $('#spDel', pop).addEventListener('click', function () {
+      if (!window.confirm('Удалить пространство «' + sp.name + '»? Вместе с ним уйдут его каналы и история их чатов.')) return;
+      authFetch('/spaces/delete', { id: sp.id }, TOKEN).then(function (d) {
+        applyRooms(d.spaces, d.channels);
+        closePop();
+        toast('Пространство удалено');
+        if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
+          var first = spaceChannels(ACTIVE_SPACE)[0];
+          if (first) joinChannel(first, true);
+        }
+        if (!$('#admin').hidden) renderAdmin();
+      }).catch(function (e) { toast(e.message || 'Не получилось'); });
+    });
+  }
+
   function renderChannels() {
     var host = $('#channelList');
     host.innerHTML = '';
+    var space = currentSpace();
+    var list = spaceChannels(ACTIVE_SPACE);
     var cat = document.createElement('div');
-    cat.className = 'cat' + (MY_ADMIN ? ' cat-row' : '');
-    var catTxt = document.createElement('span'); catTxt.textContent = 'Голос'; cat.appendChild(catTxt);
-    if (MY_ADMIN) {
+    var mine = spaceMine(space);
+    cat.className = 'cat' + (mine ? ' cat-row' : '');
+    var catTxt = document.createElement('span');
+    catTxt.textContent = (space ? space.name : 'Голос');
+    cat.appendChild(catTxt);
+    if (mine) {
       var add = document.createElement('button');
-      add.type = 'button'; add.className = 'cat-add'; add.title = 'Управление каналами'; add.textContent = '+';
+      add.type = 'button'; add.className = 'cat-add'; add.title = 'Завести канал'; add.textContent = '+';
       add.addEventListener('click', openAdmin);
       cat.appendChild(add);
     }
     host.appendChild(cat);
-    CHANNELS.forEach(function (c) {
+    list.forEach(function (c) {
       var active = c.id === ROOM_NAME;
       var b = document.createElement('button');
       b.type = 'button';
@@ -2225,7 +2674,7 @@
       hint.classList.remove('live');
     } else if (settings.mode === 'ptt') {
       var held = transmitting();
-      hint.textContent = held ? 'передача' : 'пробел — передача';
+      hint.textContent = held ? 'передача' : keyLabel(settings.keys.ptt) + ' — передача';
       hint.classList.toggle('live', held);
     } else if (state.deafened) {
       hint.textContent = 'наушники выключены'; hint.classList.remove('live');
@@ -2240,12 +2689,24 @@
 
   /* ── media actions ───────────────────────────────── */
 
+  // Фильтры микрофона: их умеет сам браузер, отдельная программа не нужна.
+  // Подавление шума убирает гул и шорох, эхо — свист от колонок, авто-громкость
+  // выравнивает тихий и громкий голос.
+  function micOptions() {
+    var f = settings.filters || {};
+    return {
+      noiseSuppression: f.noise !== false,
+      echoCancellation: f.echo !== false,
+      autoGainControl: f.gain !== false
+    };
+  }
+
   function applyMic() {
     if (!room) return;
     var want = transmitting();
     var lp = room.localParticipant;
     if (want && !lp.isMicrophoneEnabled) {
-      lp.setMicrophoneEnabled(true).catch(function (e) {
+      lp.setMicrophoneEnabled(true, micOptions()).catch(function (e) {
         toast('Микрофон недоступен: ' + (e && e.message ? e.message : e));
         state.muted = true; syncControls(); renderChannels();
       });
@@ -2450,9 +2911,10 @@
       }
       var canEdit = !!MY_LOGIN && who === MY_LOGIN;
       var canDel = canEdit || MY_ADMIN;
-      if (canEdit || canDel) {
+      if (canEdit || canDel || MY_LOGIN) {
         var acts = document.createElement('span'); acts.className = 'msg-actions';
-        acts.innerHTML = (canEdit ? '<button type="button" class="act-btn" data-act="edit" title="Изменить">' + ICON.edit + '</button>' : '') +
+        acts.innerHTML = (MY_LOGIN ? '<button type="button" class="act-btn" data-act="react" title="Поставить реакцию">' + ICON.smile + '</button>' : '') +
+          (canEdit ? '<button type="button" class="act-btn" data-act="edit" title="Изменить">' + ICON.edit + '</button>' : '') +
           (canDel ? '<button type="button" class="act-btn del" data-act="delete" title="Удалить">' + ICON.trash + '</button>' : '');
         meta.appendChild(acts);
       }
@@ -2473,6 +2935,27 @@
         var wrap = document.createElement('div');
         wrap.innerHTML = attHtml(m.file);
         if (wrap.firstChild) main.appendChild(wrap.firstChild);
+      }
+      // Реакции: чип на каждую — эмодзи и сколько человек её поставило. Нажатие открывает
+      // карточку, где видно, кто именно, и там же можно поставить или убрать свою.
+      var reacts = m.reactions && typeof m.reactions === 'object' ? m.reactions : {};
+      var keys = Object.keys(reacts).filter(function (k) {
+        return Array.isArray(reacts[k]) && reacts[k].length;
+      });
+      if (keys.length) {
+        var bar = document.createElement('div');
+        bar.className = 'reacts';
+        keys.forEach(function (k) {
+          var users = reacts[k];
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'react' + (users.indexOf(MY_LOGIN) !== -1 ? ' mine' : '');
+          chip.dataset.react = k;
+          chip.title = users.map(function (l) { return nameOf(l, l); }).join(', ');
+          chip.innerHTML = emojiHtml(k) + '<span class="react-n">' + users.length + '</span>';
+          bar.appendChild(chip);
+        });
+        main.appendChild(bar);
       }
       row.appendChild(main);
       list.appendChild(row);
@@ -2524,6 +3007,161 @@
       lastMessagesJson = '';
       renderChat(false);
     }).catch(function (e) { toast('Не удалилось: ' + (e.message || e)); });
+  }
+
+  /* ── реакции на сообщения и свои эмодзи ──────────── */
+
+  // Под сообщением ставится либо обычная эмодзи, либо своя — картинкой, у неё ключ :имя:.
+  var QUICK_EMOJI = ['👍', '🔥', '😂', '❤️', '😮', '😢', '🎉', '👀', '💀', '🤝', '✅', '❓'];
+  var CUSTOM_EMOJI = [];
+  var pickerId = '';          // сообщение, для которого открыт выбор эмодзи
+  var popAt = null;           // где стоит карточка реакции, чтобы перерисовать её на месте
+
+  function customEmojiName(key) {
+    var m = /^:([a-z0-9_]{2,20}):$/.exec(String(key || ''));
+    return m ? m[1] : '';
+  }
+
+  function emojiHtml(key) {
+    var name = customEmojiName(key);
+    if (name) {
+      return '<img class="react-img" src="' + esc(AUTH_URL + '/emoji/' + name) + '" alt="' +
+        esc(':' + name + ':') + '" loading="lazy">';
+    }
+    return '<span class="react-emo">' + esc(key) + '</span>';
+  }
+
+  function msgById(id) {
+    for (var i = 0; i < messages.length; i++) if (messages[i].id === id) return messages[i];
+    return null;
+  }
+
+  function loadEmoji() {
+    if (!TOKEN || !MY_LOGIN) return Promise.resolve();
+    return apiGet('/emoji').then(function (d) {
+      CUSTOM_EMOJI = Array.isArray(d.emoji) ? d.emoji : [];
+    }).catch(function () {});
+  }
+
+  function setReaction(id, key, on, x, y) {
+    var room = targetRoomId();
+    popAt = (typeof x === 'number') ? { x: x, y: y } : popAt;
+    return authFetch('/reactions', { room: room, id: id, emoji: key, on: !!on }, TOKEN).then(function (d) {
+      var m = msgById(id);
+      if (m) m.reactions = d.reactions || {};
+      lastMessagesJson = '';
+      renderChat(false);
+      // Карточка открыта — показываем в ней уже новое число и новый состав.
+      if (!pop.hidden && pop.querySelector('#reactToggle')) openReactionsCard(id, key);
+    }).catch(function (e) { toast(e.message || 'Реакция не поставилась'); });
+  }
+
+  // Кто поставил эту реакцию и сколько их. Кнопкой тут же можно поставить или убрать свою.
+  function openReactionsCard(id, key) {
+    var m = msgById(id);
+    if (!m) return;
+    var users = (m.reactions && m.reactions[key]) || [];
+    var mine = users.indexOf(MY_LOGIN) !== -1;
+    pop.innerHTML =
+      '<div class="pop-head"><b>' + emojiHtml(key) + ' <span class="react-n">' + users.length + '</span></b>' +
+        '<small>кто поставил</small></div>' +
+      '<div class="who-list">' + users.map(function (l) {
+        return '<div class="who-row"><span class="mini-av" style="--h:' + hueOf(l) + '">' + avInner(l, nameOf(l, l)) + '</span>' +
+          '<span class="ppl-info"><b>' + esc(nameOf(l, l)) + '</b><small>@' + esc(l) + '</small></span></div>';
+      }).join('') + '</div>' +
+      '<div class="pop-acts"><button class="btn' + (mine ? ' ghost' : '') + '" id="reactToggle" type="button">' +
+        (mine ? 'Убрать мою реакцию' : 'Поставить и мне') + '</button></div>';
+    if (popAt) placePop(popAt.x, popAt.y);
+    else pop.hidden = false;
+    $('#reactToggle', pop).addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      setReaction(id, key, !mine, popAt ? popAt.x : 0, popAt ? popAt.y : 0);
+    });
+  }
+
+  // Выбор эмодзи: обычные и свои, плюс загрузка своей картинки.
+  function openEmojiPicker(id, x, y) {
+    if (!MY_LOGIN) { openGate('login', 'Реакции — после входа.'); return; }
+    pickerId = id;
+    popAt = { x: x, y: y };
+    paintPicker();
+    placePop(x, y);
+    loadEmoji().then(function () {
+      if (pickerId && !pop.hidden && pop.querySelector('#emUpload')) { paintPicker(); placePop(x, y); }
+    });
+  }
+
+  function paintPicker() {
+    if (!msgById(pickerId)) { closePop(); pickerId = ''; return; }
+    var html = '<div class="pop-head"><b>Реакция</b><small>нажми — встанет под сообщением</small></div><div class="emoji-grid">';
+    QUICK_EMOJI.forEach(function (e) {
+      html += '<button type="button" class="emoji-cell" data-emoji="' + esc(e) + '" title="' + esc(e) + '">' + esc(e) + '</button>';
+    });
+    html += '</div><div class="cat-row"><span class="cat">свои эмодзи</span>' +
+      '<button type="button" class="cat-add" id="emUpload" title="Загрузить свою картинку">+</button></div>';
+    html += '<div class="emoji-grid">';
+    if (!CUSTOM_EMOJI.length) {
+      html += '<div class="empty-note">Своих пока нет — загрузи картинку кнопкой +</div>';
+    }
+    CUSTOM_EMOJI.forEach(function (e) {
+      var canDel = e.by === MY_LOGIN || MY_ADMIN;
+      html += '<span class="emoji-wrap"><button type="button" class="emoji-cell custom" data-emoji="' + esc(e.code) +
+        '" title="' + esc(':' + e.name + ': — завёл ' + nameOf(e.by, e.by)) + '">' +
+        '<img src="' + esc(AUTH_URL + '/emoji/' + e.name) + '" alt="' + esc(e.name) + '" loading="lazy"></button>' +
+        (canDel ? '<button type="button" class="emoji-del" data-emoji-del="' + esc(e.name) + '" title="Удалить эмодзи">×</button>' : '') +
+        '</span>';
+    });
+    html += '</div><input type="file" id="emFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>';
+    pop.innerHTML = html;
+    $('#emUpload', pop).addEventListener('click', function () {
+      var f = $('#emFile', pop);
+      if (f) f.click();
+    });
+    $('#emFile', pop).addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      this.value = '';
+      if (f) startEmojiUpload(f);
+    });
+    $$('.emoji-cell', pop).forEach(function (b) {
+      b.addEventListener('click', function () {
+        setReaction(pickerId, b.dataset.emoji, true, popAt ? popAt.x : 0, popAt ? popAt.y : 0);
+      });
+    });
+    $$('[data-emoji-del]', pop).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var name = b.dataset.emojiDel;
+        if (!window.confirm('Удалить свою эмодзи :' + name + ':? Уже поставленные реакции на неё останутся, но поставить новую будет нельзя.')) return;
+        authFetch('/emoji/delete', { name: name }, TOKEN).then(function () {
+          toast('Эмодзи убрана');
+          return loadEmoji();
+        }).then(function () {
+          if (!pop.hidden) paintPicker();
+        }).catch(function (e) { toast(e.message || 'Не удалилось'); });
+      });
+    });
+  }
+
+  // Имя эмодзи — латиница, цифры и _, поэтому из имени файла его надо ещё вычистить.
+  function startEmojiUpload(file) {
+    if (file.size > 256 * 1024) { toast('Картинка больше 256 КБ — выбери поменьше'); return; }
+    var guess = String(file.name || '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+    if (guess.length < 2) guess = 'emoji';
+    guess = guess.slice(0, 20);
+    var name = window.prompt('Имя своей эмодзи — латиница, цифры и _, до 20 знаков. Потом её ставят как :' + guess + ':', guess);
+    if (name === null) return;
+    name = String(name).trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!/^[a-z0-9_]{2,20}$/.test(name)) { toast('Имя: 2–20 знаков, латиница, цифры и _'); return; }
+    toast('Загружаю эмодзи…');
+    fetch(AUTH_URL + '/emoji', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + TOKEN, 'X-Emoji-Name': name },
+      body: file
+    }).then(parseReply, function () { throw new Error('Служба не отвечает'); }).then(function () {
+      toast('Своя эмодзи :' + name + ': готова');
+      return loadEmoji();
+    }).then(function () {
+      if (!pop.hidden) paintPicker();
+    }).catch(function (e) { toast(e.message || 'Эмодзи не загрузилась'); });
   }
 
   function sendChat() {
@@ -2614,19 +3252,95 @@
 
   /* ── settings ────────────────────────────────────── */
 
+  /* ── settings: тема и горячие клавиши ────────────── */
+
+  // Клавиши по умолчанию: M — микрофон, D — наушники, пробел — передача,
+  // S — экран, L — выйти из канала. Любую можно поменять в настройках.
+  var DEFAULT_KEYS = { mic: 'KeyM', deaf: 'KeyD', ptt: 'Space', screen: 'KeyS', leave: 'KeyL' };
+  var BIND_NAMES = { mic: 'микрофон', deaf: 'наушники', ptt: 'передачу', screen: 'экран', leave: 'выход из канала' };
+  var BIND_ROWS = ['mic', 'deaf', 'ptt', 'screen', 'leave'];
+  var capturing = '';         // какой бинд сейчас ловит нажатие
+  var filtersBefore = '';     // снимок фильтров на момент открытия окна
+
+  function keyLabel(code) {
+    var c = String(code || '');
+    if (!c) return '—';
+    if (c === 'Space') return 'Пробел';
+    if (c === 'Escape') return 'Esc';
+    var named = {
+      ShiftLeft: 'Shift', ShiftRight: 'Shift (правый)',
+      ControlLeft: 'Ctrl', ControlRight: 'Ctrl (правый)',
+      AltLeft: 'Alt', AltRight: 'Alt (правый)', MetaLeft: 'Win', MetaRight: 'Win',
+      ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+      Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'CapsLock',
+      Backquote: 'Ё', Minus: '−', Equal: '=', BracketLeft: '[', BracketRight: ']',
+      Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\'
+    };
+    if (named[c]) return named[c];
+    if (c.indexOf('Key') === 0) return c.slice(3);
+    if (c.indexOf('Digit') === 0) return c.slice(5);
+    if (c.indexOf('Numpad') === 0) return 'Num' + c.slice(6);
+    if (c.indexOf('F') === 1 && c.length <= 3) return c;
+    return c;
+  }
+
+  function paintBinds() {
+    $$('#binds .bind-key').forEach(function (b) {
+      var which = b.dataset.bind;
+      b.textContent = capturing === which ? 'нажми клавишу…' : keyLabel(settings.keys[which]);
+      b.classList.toggle('waiting', capturing === which);
+    });
+  }
+
+  function applyTheme(name) {
+    var t = name === 'dark' ? 'dark' : 'light';
+    settings.theme = t;
+    LS.set('radio.theme', t);
+    LS.set('radio.settings', settings);
+    document.documentElement.setAttribute('data-theme', t);
+  }
+
+  function paintFilters() {
+    $$('#filters input[data-filter]').forEach(function (cb) {
+      cb.checked = settings.filters[cb.dataset.filter] !== false;
+    });
+  }
+
   function openSettings() {
     var radio = $('input[name="micmode"][value="' + (settings.mode === 'ptt' ? 'ptt' : 'open') + '"]');
     if (radio) radio.checked = true;
+    var th = $('input[name="theme"][value="' + (settings.theme === 'dark' ? 'dark' : 'light') + '"]');
+    if (th) th.checked = true;
+    capturing = '';
+    paintBinds();
+    paintFilters();
+    filtersBefore = JSON.stringify(settings.filters);
     $('#adminOpen').hidden = !MY_ADMIN;
     $('#settings').hidden = false;
   }
-  function closeSettings() { $('#settings').hidden = true; }
+  function closeSettings() { capturing = ''; $('#settings').hidden = true; }
   function saveSettings() {
     var checked = $('input[name="micmode"]:checked');
     settings.mode = checked ? checked.value : 'open';
+    var pick = $('input[name="theme"]:checked');
+    // Клавиши сохраняются сразу при нажатии, тема — тоже: тут остаётся подтвердить выбор.
+    applyTheme(pick ? pick.value : settings.theme);
+    $$('#filters input[data-filter]').forEach(function (cb) {
+      settings.filters[cb.dataset.filter] = !!cb.checked;
+    });
     LS.set('radio.settings', settings);
     closeSettings();
-    applyMic(); syncControls();
+    // Фильтры применяются к захвату звука, поэтому живой микрофон надо пересобрать.
+    var lp = room && room.localParticipant;
+    var filtersChanged = filtersBefore !== JSON.stringify(settings.filters);
+    if (filtersChanged && lp && lp.isMicrophoneEnabled) {
+      lp.setMicrophoneEnabled(false).then(function () { applyMic(); }, function () { applyMic(); });
+      toast('Фильтры микрофона применены');
+    } else {
+      applyMic();
+    }
+    if (!$('#home').hidden) renderHome();
+    syncControls();
     toast('Настройки сохранены');
   }
 
@@ -2917,14 +3631,42 @@
   }
 
   function renderAdmin() {
+    // Пространства: имя правится на месте, корзина удаляет вместе с его каналами.
+    var sh = $('#adSpaces'); sh.innerHTML = '';
+    SPACES.forEach(function (sp) {
+      var row = document.createElement('div'); row.className = 'ad-row'; row.dataset.sp = sp.id;
+      row.innerHTML = '<input class="ad-input" maxlength="32" aria-label="Название пространства">' +
+        '<span class="ad-flags">' + sp.channels.length + ' кан.</span>' +
+        '<button type="button" class="icon-btn" data-sp-save title="Сохранить название">' + ICON.check + '</button>' +
+        '<button type="button" class="icon-btn danger" data-sp-del title="Удалить пространство">' + ICON.trash + '</button>';
+      row.querySelector('input').value = sp.name;
+      sh.appendChild(row);
+    });
+    // Куда класть новый канал — выбор пространства.
+    var sel = $('#adAddSpace');
+    var was = sel.value;
+    sel.innerHTML = '';
+    SPACES.forEach(function (sp) {
+      var o = document.createElement('option');
+      o.value = sp.id;
+      o.textContent = sp.name;
+      sel.appendChild(o);
+    });
+    sel.value = spaceOf(was) ? was : ACTIVE_SPACE;
+
+    // Каналы — по пространствам, чтобы видно было, где что.
     var host = $('#adChannels'); host.innerHTML = '';
-    CHANNELS.forEach(function (c) {
-      var row = document.createElement('div'); row.className = 'ad-row'; row.dataset.ch = c.id;
-      row.innerHTML = '<input class="ad-input" maxlength="32" aria-label="Название канала">' +
-        '<button type="button" class="icon-btn" data-ch-save title="Сохранить название">' + ICON.check + '</button>' +
-        '<button type="button" class="icon-btn danger" data-ch-del title="Удалить канал">' + ICON.trash + '</button>';
-      row.querySelector('input').value = c.name;
-      host.appendChild(row);
+    SPACES.forEach(function (sp) {
+      var cap = document.createElement('div'); cap.className = 'ad-cat'; cap.textContent = sp.name;
+      host.appendChild(cap);
+      sp.channels.forEach(function (c) {
+        var row = document.createElement('div'); row.className = 'ad-row'; row.dataset.ch = c.id;
+        row.innerHTML = '<input class="ad-input" maxlength="32" aria-label="Название канала">' +
+          '<button type="button" class="icon-btn" data-ch-save title="Сохранить название">' + ICON.check + '</button>' +
+          '<button type="button" class="icon-btn danger" data-ch-del title="Удалить канал">' + ICON.trash + '</button>';
+        row.querySelector('input').value = c.name;
+        host.appendChild(row);
+      });
     });
     var uh = $('#adUsers'); uh.innerHTML = '';
     var logins = Object.keys(DIRECTORY).sort();
@@ -3090,6 +3832,298 @@
     });
   }
 
+  /* ── главная: куда подключиться и кто в сети ─────── */
+
+  // Куда человек попадает после входа. Пока он нигде не сидит, перед ним список
+  // его пространств и люди; нет пространств — остаются только люди.
+  var HOME_OPEN = false;
+  var INVITE_SPACE = '';        // в какое пространство делаем приглашение
+  var PENDING_INVITE = '';      // код из ссылки, по которой человек пришёл
+
+  function openHome() {
+    if (!MY_LOGIN) { openGate('login'); return; }
+    HOME_OPEN = true;
+    renderHome();
+    $('#home').hidden = false;
+  }
+
+  function closeHome() {
+    HOME_OPEN = false;
+    $('#home').hidden = true;
+  }
+
+  // Уйти из канала на главную: связь рвём, вид возвращаем к спискам.
+  function leaveToHome() {
+    if (room && state.connected) {
+      try { room.disconnect(); } catch (e) {}
+      state.connected = false;
+      showScreen(false);
+      toast('Ты вышел из канала');
+    }
+    openHome();
+    renderStageHead(); syncControls();
+  }
+
+  function renderHome() {
+    $('#homeName').textContent = MY_NAME;
+    $('#homeOnline').textContent = ONLINE + ' в сети';
+
+    // Пространства: в живом сервере видно, сколько там каналов и кто сидит.
+    var host = $('#homeSpaces');
+    host.innerHTML = '';
+    if (!SPACES.length) {
+      var none = document.createElement('div');
+      none.className = 'home-empty';
+      none.textContent = 'Пространств у тебя пока нет. Заводи своё или попроси ссылку-приглашение — она откроет чужое.';
+      host.appendChild(none);
+    }
+    SPACES.forEach(function (sp) {
+      var card = document.createElement('div');
+      card.className = 'home-card';
+      card.innerHTML =
+        '<span class="home-chip">' + esc(spaceLetter(sp.name)) + '</span>' +
+        '<span class="home-info"><b></b><small></small></span>' +
+        '<span class="home-acts"></span>';
+      card.querySelector('b').textContent = sp.name;
+      card.querySelector('small').textContent = sp.channels.length + (sp.channels.length === 1 ? ' канал' : ' канала') +
+        ' · ' + sp.channels[0].name + (spaceMine(sp) ? ' · твоё' : '');
+      var acts = card.querySelector('.home-acts');
+      var go = document.createElement('button');
+      go.type = 'button'; go.className = 'btn'; go.textContent = 'Войти';
+      go.addEventListener('click', function () {
+        closeHome();
+        setActiveSpace(sp.id, true);
+        joinChannel(sp.channels[0], true);
+      });
+      acts.appendChild(go);
+      if (spaceMine(sp)) {
+        var inv = document.createElement('button');
+        inv.type = 'button'; inv.className = 'btn ghost'; inv.textContent = 'Пригласить';
+        inv.addEventListener('click', function () { openInvite(sp.id); });
+        acts.appendChild(inv);
+      }
+      host.appendChild(card);
+    });
+    var add = document.createElement('button');
+    add.type = 'button'; add.className = 'btn ghost home-add'; add.textContent = '+ Завести своё пространство';
+    add.addEventListener('click', createSpace);
+    host.appendChild(add);
+
+    // Свой живой канал: тут же можно вернуться или выйти.
+    var live = $('#homeLive');
+    if (state.connected && room) {
+      live.hidden = false;
+      $('#homeLiveName').textContent = roomTitle(ROOM_NAME);
+      $('#homeLiveNum').textContent = people().length + ' в эфире';
+    } else {
+      live.hidden = true;
+    }
+
+    // Люди: те же друзья, что и в колонке «Личные», но с разделением по сети.
+    var fh = $('#homeFriends');
+    fh.innerHTML = '';
+    var list = FRIENDS.slice().sort(function (a, b) {
+      if (!!a.online !== !!b.online) return a.online ? -1 : 1;
+      return String(a.name || a.login).localeCompare(String(b.name || b.login), 'ru');
+    });
+    if (!list.length) {
+      var e2 = document.createElement('div');
+      e2.className = 'home-empty';
+      e2.textContent = 'Друзей пока нет. Людей можно найти в списке слева — там видно, кто в сети.';
+      fh.appendChild(e2);
+    }
+    var shownOn = false, shownOff = false;
+    list.forEach(function (f) {
+      if (f.online && !shownOn) { shownOn = true; fh.appendChild(homeCat('в сети — ' + list.filter(function (u) { return u.online; }).length)); }
+      if (!f.online && !shownOff) { shownOff = true; fh.appendChild(homeCat('не в сети — ' + list.filter(function (u) { return !u.online; }).length)); }
+      fh.appendChild(homeFriend(f));
+    });
+
+    // Все, кто вообще есть на платформе, — чтобы было кому написать.
+    var ph = $('#homePeople');
+    ph.innerHTML = '';
+    var all = [];
+    Object.keys(DIRECTORY).forEach(function (l) {
+      if (l === MY_LOGIN) return;
+      var u = DIRECTORY[l] || {};
+      all.push({ login: l, name: u.name || l, online: !!u.online, last: u.last });
+    });
+    all.sort(function (a, b) {
+      if (!!a.online !== !!b.online) return a.online ? -1 : 1;
+      return String(a.name).localeCompare(String(b.name), 'ru');
+    });
+    if (!all.length) {
+      var e3 = document.createElement('div');
+      e3.className = 'home-empty';
+      e3.textContent = 'Кроме тебя, пока никого.';
+      ph.appendChild(e3);
+    }
+    all.slice(0, 40).forEach(function (u) { ph.appendChild(homePerson(u)); });
+  }
+
+  function homeCat(text) {
+    var d = document.createElement('div');
+    d.className = 'ppl-cat';
+    d.textContent = text;
+    return d;
+  }
+
+  function homeFriend(f) {
+    var row = document.createElement('div');
+    row.className = 'ppl-row' + (f.online ? '' : ' off');
+    row.innerHTML = '<span class="mini-av" style="--h:' + hueOf(f.login) + '">' + avInner(f.login, f.name) + '</span>' +
+      '<span class="ppl-info"><b></b><small></small></span>' +
+      (f.online ? '<span class="on-dot" title="в сети"></span>' : '') +
+      '<span class="ppl-act" data-home-dm="' + esc(f.login) + '" title="Написать">' + ICON_DM + '</span>';
+    row.querySelector('b').textContent = f.name || f.login;
+    row.querySelector('small').textContent = '@' + f.login + (f.online ? ' · в сети' : (lastSeen(f.last) ? ' · ' + lastSeen(f.last) : ''));
+    return row;
+  }
+
+  function homePerson(u) {
+    var row = document.createElement('div');
+    row.className = 'ppl-row' + (u.online ? '' : ' off');
+    row.innerHTML = '<span class="mini-av" style="--h:' + hueOf(u.login) + '">' + avInner(u.login, u.name) + '</span>' +
+      '<span class="ppl-info"><b></b><small></small></span>' +
+      (u.online ? '<span class="on-dot" title="в сети"></span>' : '') +
+      '<span class="ppl-act" data-home-dm="' + esc(u.login) + '" title="Написать">' + ICON_DM + '</span>' +
+      '<span class="ppl-act" data-home-card="' + esc(u.login) + '" title="Что можно сделать">' + ICON_MORE + '</span>';
+    row.querySelector('b').textContent = u.name;
+    row.querySelector('small').textContent = '@' + u.login + (u.online ? ' · в сети' : (lastSeen(u.last) ? ' · ' + lastSeen(u.last) : ''));
+    return row;
+  }
+
+  // Кнопки на главной: написать и карточка человека — те же действия, что в списке людей.
+  function bindHomeLists() {
+    ['#homeFriends', '#homePeople'].forEach(function (sel) {
+      $(sel).addEventListener('click', function (e) {
+        var t = e.target.closest ? e.target.closest('[data-home-dm],[data-home-card]') : null;
+        if (t) {
+          if (t.dataset.homeDm) { closeHome(); openDm(t.dataset.homeDm); }
+          else { var r = t.getBoundingClientRect(); openPeopleCard(t.dataset.homeCard, r.left + r.width / 2, r.bottom); }
+          return;
+        }
+        var row = e.target.closest ? e.target.closest('.ppl-row') : null;
+        if (!row) return;
+        var login = (row.querySelector('[data-home-dm]') || {}).dataset;
+        if (login && login.homeDm) { var rr = row.getBoundingClientRect(); openPeopleCard(login.homeDm, rr.left + rr.width / 2, rr.top + rr.height / 2); }
+      });
+    });
+  }
+
+  /* ── приглашения на пространство ─────────────────── */
+
+  var TTL_TEXT = { 0: 'бессрочно', 1800: '30 минут', 3600: '1 час', 21600: '6 часов', 43200: '12 часов', 86400: 'сутки', 604800: '7 дней' };
+  var CAP_TEXT = { 0: 'без ограничения', 1: '1 человек', 5: '5 человек', 10: '10 человек', 25: '25 человек', 50: '50 человек', 100: '100 человек' };
+
+  function inviteLink(code) {
+    // Ссылка ведёт на ту же страницу, что открыта: так она работает и с GitHub,
+    // и с местного адреса, если страницу открыли локально.
+    return location.origin + location.pathname + '?i=' + encodeURIComponent(code);
+  }
+
+  function openInvite(spaceId) {
+    if (!MY_LOGIN) { openGate('login'); return; }
+    var sp = spaceOf(spaceId);
+    if (!sp) return;
+    INVITE_SPACE = sp.id;
+    $('#invTitle').textContent = 'Приглашение в «' + sp.name + '»';
+    $('#invNote').hidden = true;
+    $('#invMade').hidden = true;
+    $('#invLink').value = '';
+    $('#invList').innerHTML = '';
+    $('#invite').hidden = false;
+    loadInvites(sp.id);
+  }
+  function closeInvite() { $('#invite').hidden = true; INVITE_SPACE = ''; }
+
+  function loadInvites(spaceId) {
+    apiGet('/invites?space=' + encodeURIComponent(spaceId)).then(function (d) {
+      var list = Array.isArray(d.invites) ? d.invites : [];
+      renderInvites(list);
+    }).catch(function () { renderInvites([]); });
+  }
+
+  function renderInvites(list) {
+    var host = $('#invList');
+    host.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.className = 'empty-note';
+      e.textContent = 'Ссылок пока нет';
+      host.appendChild(e);
+      return;
+    }
+    list.forEach(function (i) {
+      var row = document.createElement('div');
+      row.className = 'ad-row'; row.dataset.code = i.code;
+      var left = document.createElement('span');
+      left.className = 'ad-uinfo';
+      var b = document.createElement('b');
+      b.textContent = location.origin + location.pathname + '?i=' + i.code;
+      var small = document.createElement('small');
+      small.textContent = (TTL_TEXT[i.ttl] || 'свой срок') + ' · ' +
+        (i.max ? (i.used + ' из ' + i.max) : (i.used + ' вошло, без ограничения')) +
+        (i.expired ? ' · срок вышел' : (i.full ? ' · мест больше нет' : ''));
+      left.appendChild(b); left.appendChild(small);
+      row.appendChild(left);
+      var copy = document.createElement('button');
+      copy.type = 'button'; copy.className = 'icon-btn'; copy.title = 'Скопировать'; copy.innerHTML = ICON.clip;
+      copy.addEventListener('click', function () { copyInvite(location.origin + location.pathname + '?i=' + i.code); });
+      row.appendChild(copy);
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'icon-btn danger'; del.title = 'Отозвать ссылку'; del.innerHTML = ICON.trash;
+      row.appendChild(del);
+      host.appendChild(row);
+    });
+  }
+
+  function copyInvite(text) {
+    var done = function () { toast('Ссылка скопирована'); };
+    var fail = function () { toast('Скопируй ссылку из строки вручную'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+
+  function makeInvite() {
+    if (!INVITE_SPACE) return;
+    var ttl = Number($('#invTtl').value) || 0;
+    var cap = Number($('#invCap').value) || 0;
+    $('#invNote').hidden = true;
+    authFetch('/invites/add', { space: INVITE_SPACE, ttl: ttl, max: cap }, TOKEN).then(function (d) {
+      $('#invMade').hidden = false;
+      $('#invLink').value = inviteLink(d.code);
+      loadInvites(INVITE_SPACE);
+      toast('Ссылка готова: ' + TTL_TEXT[ttl] + ', ' + (CAP_TEXT[cap] || cap));
+    }).catch(function (e) {
+      var n = $('#invNote');
+      n.hidden = false;
+      n.textContent = e.message || 'Не получилось';
+    });
+  }
+
+  // Заходим по ссылке-приглашению: служба проверяет срок и число людей.
+  function useInvite(code) {
+    if (!code) return;
+    authFetch('/invites/use', { code: code }, TOKEN).then(function (d) {
+      toast('Ты в пространстве «' + (d.name || '') + '»');
+      PENDING_INVITE = '';
+      // Код из адреса убираем: дальше он не нужен, а место по ссылке уже занято.
+      if (INVITE_CODE && location.search.indexOf('i=') !== -1) {
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      }
+      closeHome();
+      refreshChannels().then(function () {
+        setActiveSpace(d.space, true);
+        var ch = null;
+        CHANNELS.forEach(function (c) { if (c.id === d.channel) ch = c; });
+        if (ch) joinChannel(ch, true);
+      });
+    }).catch(function (e) {
+      toast(e.message || 'Ссылка не подошла');
+    });
+  }
+
   /* ── bindings ────────────────────────────────────── */
 
   $$('[data-act]').forEach(function (b) {
@@ -3107,6 +4141,40 @@
   $('#setCancel').addEventListener('click', closeSettings);
   $('#setSave').addEventListener('click', saveSettings);
   $('#settings').addEventListener('click', function (e) { if (e.target === $('#settings')) closeSettings(); });
+
+  // главная
+  bindHomeLists();
+  $('#homeLiveBack').addEventListener('click', function () {
+    closeHome();
+    if (room && !state.connected) connect();
+  });
+  $('#homeLiveLeave').addEventListener('click', leaveToHome);
+  $('#homeSettings').addEventListener('click', openSettings);
+  $('#homeProfile').addEventListener('click', openProfile);
+  $('#homeReload').addEventListener('click', function () {
+    refreshChannels().then(function () { renderHome(); });
+    refreshDirectory().then(function () { renderHome(); });
+    refreshFriends().then(function () { renderHome(); });
+    toast('Список обновлён');
+  });
+
+  // приглашения
+  $('#invClose').addEventListener('click', closeInvite);
+  $('#invite').addEventListener('click', function (e) { if (e.target === $('#invite')) closeInvite(); });
+  $('#invMake').addEventListener('click', makeInvite);
+  $('#invCopy').addEventListener('click', function () { copyInvite($('#invLink').value); });
+  $('#invList').addEventListener('click', function (e) {
+    var row = e.target.closest ? e.target.closest('.ad-row[data-code]') : null;
+    if (!row) return;
+    var btn = e.target.closest('button');
+    if (!btn || !btn.classList.contains('danger')) return;
+    var code = row.dataset.code;
+    if (!window.confirm('Отозвать эту ссылку? По ней больше нельзя будет зайти.')) return;
+    authFetch('/invites/delete', { code: code }, TOKEN).then(function () {
+      toast('Ссылка отозвана');
+      loadInvites(INVITE_SPACE);
+    }).catch(function (err) { toast(err.message || 'Не получилось'); });
+  });
   $('#profileOpen').addEventListener('click', openProfile);
   $('#friendsOpen').addEventListener('click', openFriends);
   $('#adminOpen').addEventListener('click', openAdmin);
@@ -3211,7 +4279,28 @@
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     var row = b.closest('.ad-row'); if (!row) return;
-    if (row.dataset.ch) {
+    if (row.dataset.sp) {
+      var sid = row.dataset.sp;
+      var spInput = row.querySelector('.ad-input');
+      var sp = spaceOf(sid);
+      if (b.hasAttribute('data-sp-save')) {
+        var spName = spInput.value.trim();
+        if (!spName) { adNote('У пространства должно быть название'); return; }
+        authFetch('/spaces/rename', { id: sid, name: spName }, TOKEN).then(function (d) {
+          adNote(''); applyRooms(d.spaces, d.channels); renderAdmin(); toast('Пространство переименовано');
+        }).catch(function (err) { adNote(err.message || 'Не получилось'); });
+      } else if (b.hasAttribute('data-sp-del')) {
+        if (!window.confirm('Удалить пространство «' + (sp ? sp.name : sid) + '»? Вместе с ним уйдут его каналы и история их чатов.')) return;
+        authFetch('/spaces/delete', { id: sid }, TOKEN).then(function (d) {
+          adNote(''); applyRooms(d.spaces, d.channels); renderAdmin();
+          if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
+            var first = spaceChannels(ACTIVE_SPACE)[0];
+            if (first) joinChannel(first, true);
+          }
+          toast('Пространство удалено');
+        }).catch(function (err) { adNote(err.message || 'Не получилось'); });
+      }
+    } else if (row.dataset.ch) {
       var cid = row.dataset.ch;
       var input = row.querySelector('.ad-input');
       if (b.hasAttribute('data-ch-save')) {
@@ -3225,7 +4314,10 @@
         if (!window.confirm('Удалить канал «' + (ch ? ch.name : cid) + '»? История его чата тоже пропадёт.')) return;
         authFetch('/channels/delete', { id: cid }, TOKEN).then(function (d) {
           adNote(''); applyChannels(d.channels); renderAdmin();
-          if (ROOM_NAME === cid) joinChannel(CHANNELS[0], true);
+          if (ROOM_NAME === cid) {
+            var first = spaceChannels(ACTIVE_SPACE)[0];
+            if (first) joinChannel(first, true);
+          }
           toast('Канал удалён');
         }).catch(function (err) { adNote(err.message || 'Не получилось'); });
       }
@@ -3247,10 +4339,27 @@
     var inp = $('#adAddName');
     var name = inp.value.trim();
     if (!name) return;
+    var space = $('#adAddSpace').value;
     adNote('');
-    authFetch('/channels/add', { name: name }, TOKEN).then(function (d) {
+    authFetch('/channels/add', { name: name, space: space }, TOKEN).then(function (d) {
       inp.value = '';
-      applyChannels(d.channels); renderAdmin(); toast('Канал «' + name + '» создан');
+      applyChannels(d.channels);
+      renderAdmin();
+      toast('Канал «' + name + '» создан');
+    }).catch(function (err) { adNote(err.message || 'Не получилось'); });
+  });
+
+  $('#adSpaceForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('#adSpaceName');
+    var name = inp.value.trim();
+    if (!name) return;
+    adNote('');
+    authFetch('/spaces/add', { name: name }, TOKEN).then(function (d) {
+      inp.value = '';
+      applyRooms(d.spaces, d.channels);
+      renderAdmin();
+      toast('Пространство «' + name + '» создано');
     }).catch(function (err) { adNote(err.message || 'Не получилось'); });
   });
 
@@ -3258,8 +4367,18 @@
   $('#meAv').style.cursor = 'pointer';
   $('#meAv').title = 'Профиль';
   $('#railFriends').addEventListener('click', openFriends);
-  $('#railAdd').addEventListener('click', function () {
-    if (MY_ADMIN) openAdmin(); else openFriends();
+  $('#railAdd').addEventListener('click', createSpace);
+  // Пространства в рейле: клик открывает их каналы, правый клик — карточку.
+  $('#railSpaces').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-space]') : null;
+    if (b) setActiveSpace(b.dataset.space);
+  });
+  $('#railSpaces').addEventListener('contextmenu', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-space]') : null;
+    if (!b) return;
+    e.preventDefault();
+    var r = b.getBoundingClientRect();
+    openSpaceCard(b.dataset.space, r.right + 12, r.top + r.height / 2);
   });
 
   $('#demoBtn').addEventListener('click', openInfo);
@@ -3286,10 +4405,33 @@
 
   document.addEventListener('keydown', function (e) {
     var tag = (e.target && e.target.tagName) || '';
+    if (capturing) {
+      // Ловим клавишу для бинда: Esc — передумал, остальное — записываем.
+      e.preventDefault();
+      e.stopPropagation();
+      var which = capturing;
+      capturing = '';
+      if (e.code === 'Escape' && settings.keys[which] === 'Escape') { paintBinds(); return; }
+      if (e.code === 'Escape') { paintBinds(); return; }
+      var taken = BIND_ROWS.some(function (k) { return k !== which && settings.keys[k] === e.code; });
+      if (taken) {
+        toast('Клавиша ' + keyLabel(e.code) + ' уже занята другим действием');
+        paintBinds();
+        return;
+      }
+      settings.keys[which] = e.code;
+      LS.set('radio.settings', settings);
+      paintBinds();
+      toast('Клавиша ' + keyLabel(e.code) + ' — ' + BIND_NAMES[which]);
+      return;
+    }
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.code === 'KeyM') toggleMic();
-    else if (e.code === 'KeyD') toggleDeafen();
-    else if (e.code === 'Space') {
+    var k = settings.keys;
+    if (e.code === k.mic) toggleMic();
+    else if (e.code === k.deaf) toggleDeafen();
+    else if (e.code === k.screen) { if (state.connected) toggleScreen(); }
+    else if (e.code === k.leave) { if (state.connected) leaveToHome(); }
+    else if (e.code === k.ptt) {
       if (settings.mode === 'ptt' && state.connected) {
         e.preventDefault();
         if (!state.pttHeld) { state.pttHeld = true; applyMic(); syncControls(); }
@@ -3299,14 +4441,24 @@
       if (!$('#profile').hidden) closeProfile();
       if (!$('#friends').hidden) closeFriends();
       if (!$('#admin').hidden) closeAdmin();
+      if (!$('#invite').hidden) closeInvite();
       if (state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
     }
   });
   document.addEventListener('keyup', function (e) {
-    if (e.code === 'Space' && state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
+    if (e.code === settings.keys.ptt && state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
   });
   window.addEventListener('blur', function () {
     if (state.pttHeld) { state.pttHeld = false; applyMic(); syncControls(); }
+  });
+
+  // Кнопки биндов: нажал — слушаем следующую клавишу.
+  $('#binds').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.bind-key') : null;
+    if (!b) return;
+    capturing = capturing === b.dataset.bind ? '' : b.dataset.bind;
+    paintBinds();
+    if (capturing) toast('Нажми клавишу для «' + BIND_NAMES[capturing] + '»');
   });
 
   $('#composer').addEventListener('submit', function (e) {
@@ -3328,6 +4480,16 @@
   });
 
   $('#chatList').addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.react') : null;
+    if (chip) {
+      var crow = chip.closest('.msg');
+      if (crow) {
+        var r = chip.getBoundingClientRect();   // карточка встаёт там, где чип
+        popAt = { x: r.left + r.width / 2, y: r.bottom };
+        openReactionsCard(crow.dataset.mid, chip.dataset.react);
+      }
+      return;
+    }
     var btn = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!btn) return;
     var row = btn.closest('.msg');
@@ -3338,6 +4500,10 @@
     else if (act === 'delete') deleteMessage(id);
     else if (act === 'edit-save') saveEdit(id);
     else if (act === 'edit-cancel') { editingId = null; renderChat(false); }
+    else if (act === 'react') {
+      var b = btn.getBoundingClientRect();
+      openEmojiPicker(id, b.left + b.width / 2, b.bottom);
+    }
   });
   $('#chatList').addEventListener('keydown', function (e) {
     if (!editingId || !e.target.classList || !e.target.classList.contains('edit-input')) return;
@@ -3385,19 +4551,28 @@
   renderPeople();
   renderStageHead();
   syncControls();
-  connect();                 // без пропуска сам откроет экран входа
-  refreshChannels();
+  refreshChannels().then(function () { renderHome(); });
   if (TOKEN && MY_LOGIN) {
+    // Вошедшего встречает главная: в канал он заходит сам — не хочется, чтобы микрофон
+    // включался сам собой от одного открытия страницы.
+    openHome();
     refreshDirectory();
     refreshFriends();
     loadMessages(true);
+    if (PENDING_INVITE) {
+      var code = PENDING_INVITE;                 // пришли по ссылке уже вошедшим
+      setTimeout(function () { useInvite(code); }, 500);
+    }
+  } else {
+    connect();                 // без пропуска сам откроет экран входа
   }
 
-  // Пришли по старой ссылке-приглашению и аккаунта нет — говорим сразу, а не удивляем при первом
+  // Пришли по ссылке-приглашению, а аккаунта нет — говорим сразу, а не удивляем при первом
   // нажатии на канал. Слушать и говорить можно, а вот ходить по каналам — только со своим входом.
-  if (INVITE && !(SESSION && SESSION.token)) {
+  PENDING_INVITE = INVITE_CODE;
+  if (PENDING_INVITE && !(SESSION && SESSION.token)) {
     setTimeout(function () {
-      openGate('register', 'Ты по ссылке-приглашению. Заведи свой логин и пароль — тогда сможешь ходить по каналам и заходить с любого устройства.');
+      openGate('register', 'Ты по ссылке-приглашению. Заведи свой логин и пароль — и сразу окажешься там, куда зовут.');
     }, 700);
   }
 })();
