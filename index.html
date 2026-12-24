@@ -1528,7 +1528,7 @@
     <header class="stage-head">
       <div class="stage-title">
         <span class="hash" id="chHash">#</span>
-        <h1 id="chName">привал</h1>
+        <h1 id="chName">канал</h1>
         <span class="badge" id="liveBadge">4 в эфире</span>
       </div>
       <div class="stage-tools">
@@ -1593,7 +1593,7 @@
   <aside class="chat" id="chat" aria-label="Текстовый чат">
     <header class="chat-head">
       <span class="hash" id="chatHash">#</span>
-      <span class="name" id="chatName">привал</span>
+      <span class="name" id="chatName">канал</span>
       <span class="sub" id="chatSub">канал</span>
       <button class="icon-btn" id="chatClose" type="button" aria-label="Закрыть чат">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -2019,12 +2019,22 @@
   // теряется по дороге. Раньше страница сразу сдавалась и показывала «failed to fetch»,
   // хотя дело на службе уже было сделано. Запросы на чтение и регистрацию повторяем —
   // при повторе они безвредны; остальное шлём один раз и честно говорим об обрыве.
+  // Копия страницы на GitHub ходит к службе по чужому адресу, и браузер вправе такой
+  // запрос запретить — у людей с VPN на этом и рвётся. Скажем об этом прямо и один раз,
+  // иначе «связь оборвалась» выглядит как поломка у нас.
+  var toldAboutCopy = false;
+
   function netError(e) {
     var raw = (e && e.message) ? e.message : String(e);
-    if (/failed to fetch|networkerror|load failed|err_/i.test(raw)) {
-      return new Error('Связь со службой оборвалась — нажми ещё раз');
+    var hint = '';
+    if (SERVER_PAGE === false && !toldAboutCopy) {
+      toldAboutCopy = true;
+      hint = ' Ты открыл копию страницы — заходи по адресу службы: desktop-biioi1i.tailc4c72d.ts.net';
     }
-    return new Error('Служба не отвечает (' + raw + ')');
+    if (/failed to fetch|networkerror|load failed|err_/i.test(raw)) {
+      return new Error('Связь со службой оборвалась — нажми ещё раз' + hint);
+    }
+    return new Error('Служба не отвечает (' + raw + ')' + hint);
   }
 
   function fetchOnce(url, opts, tries) {
@@ -2448,7 +2458,10 @@
   // Адрес медиа-сервера. Свой (облачный или локальный) можно передать в ссылке как ?u=...
   var SERVER_URL = params.get('u') || 'wss://svyaz-1y0556gm.livekit.cloud';
   var claims = TOKEN ? decodeToken(TOKEN) : null;
-  var ROOM_NAME = (claims && claims.video && claims.video.room) || (SESSION && SESSION.room) || params.get('room') || 'priv';
+  // Пусто значит «канал ещё не выбран»: раньше здесь стоял 'priv' («привал»), и человек,
+  // у которого этот канал давно удалили, а в пропуске он остался, попадал в комнату-
+  // призрак: в списке её нет, в сети его не видно, любое действие спотыкается.
+  var ROOM_NAME = (claims && claims.video && claims.video.room) || (SESSION && SESSION.room) || params.get('room') || '';
   var MY_NAME = (claims && claims.name) || (SESSION && SESSION.name) || params.get('name') || 'Гость';
   var MY_ID = (claims && claims.sub) || (SESSION && SESSION.login) || 'guest';
   var MY_LOGIN = (SESSION && SESSION.login) || '';      // пусто, если пришли по старой ссылке-приглашению
@@ -2560,15 +2573,18 @@
   // Пространства (они же серверы): у каждого своё имя и свои каналы. Разметку держит
   // служба, страница показывает её целиком. Каналы храним ещё и плоским списком:
   // по нему ищется название канала, история чата и права.
-  var SPACES = [
-    { id: 'shome', name: 'Общий', channels: [
-      { id: 'priv', name: 'привал' },
-      { id: 'katka', name: 'катка' },
-      { id: 'kino', name: 'кино' },
-      { id: 'quiet', name: 'тихая' }
-    ] }
-  ];
-  var CHANNELS = SPACES[0].channels.slice();
+  //
+  // Пусто — и это нарочно: раньше здесь лежала заготовка со старыми каналами
+  // («привал», «катка», «кино», «тихая»). Гостю и человеку с мёртвым пропуском служба
+  // отдаёт пустой список, и заготовка подменяла ответ: человек видел каналы, которых
+  // давно нет, заходил в «привал» и получал от службы «нет такого канала». Пустой
+  // список честнее — вместо выдуманных каналов на главной написано, что их нет.
+  var SPACES = [];
+  var CHANNELS = [];
+  // Разметку присылает служба, и до её первого ответа мы о каналах ничего не знаем.
+  // Пустой список и «служба сказала, что каналов нет» — разные вещи: путать их нельзя,
+  // иначе человека выкинуло бы с главной на главную же при каждом открытии страницы.
+  var channelsKnown = false;
   var channelsSig = '';
   var ACTIVE_SPACE = LS.get('radio.space', '') || '';
 
@@ -2608,6 +2624,32 @@
     return id || 'канал';
   }
 
+  // Канал, в котором сидим, мог исчезнуть: хозяин его удалил или пространство переделали.
+  // Держаться за него нельзя — иначе страница показывает канал-призрак (у одного человека
+  // так и висел «привал», которого давно нет), в списке людей его не видно, а каждое
+  // действие спотыкается об отказ службы.
+  function roomGone() {
+    return channelsKnown && !!ROOM_NAME && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; });
+  }
+
+  // Уходим из пропавшего канала: на главную, где видно, куда вообще можно зайти. Тащить
+  // человека в первый попавшийся канал не стоит — микрофон включился бы сам собой, а он
+  // всего лишь открыл приложение.
+  function forgetGoneRoom() {
+    if (!roomGone()) return;
+    var was = roomTitle(ROOM_NAME);
+    ROOM_NAME = '';
+    setChatTarget({ kind: 'room', id: '', peer: '' });
+    if (state.connected) {
+      leaveToHome();
+      toast('Канала «' + was + '» больше нет — вернул на главную');
+    } else {
+      openHome();
+      renderStageHead();
+      renderChannels();
+    }
+  }
+
   function applyRooms(spaces, channels) {
     if (Array.isArray(spaces) && spaces.length) SPACES = spaces;
     if (Array.isArray(channels) && channels.length) CHANNELS = channels;
@@ -2617,11 +2659,17 @@
         sp.channels.forEach(function (c) { if (c && c.id) CHANNELS.push(c); });
       });
     }
+    // Пришёл живой ответ службы — теперь про каналы всё известно, и пропавший канал
+    // можно честно назвать пропавшим.
+    channelsKnown = true;
     channelsSig = JSON.stringify([SPACES, CHANNELS]);
     ensureActiveSpace();
     renderSpaces();
     renderChannels();
     renderStageHead();
+    // Разметка пришла позже, чем нарисовалась главная: без этого она осталась бы
+    // с надписью «пространств пока нет» до первого перещёлкивания.
+    if (HOME_OPEN) renderHome();
   }
 
   // Старое имя осталось для ответов службы, где нет разметки пространств.
@@ -2635,12 +2683,10 @@
       var sig = JSON.stringify([d.spaces || null, d.channels]);
       if (sig === channelsSig) return;
       applyRooms(d.spaces, d.channels);
-      // Канал, в котором сидим, хозяин мог удалить — уходим в первый оставшийся
-      // в своём пространстве.
-      if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
-        var first = spaceChannels(ACTIVE_SPACE)[0];
-        if (first) joinChannel(first, true);
-      }
+      forgetGoneRoom();
+      // Разметка пришла — сразу подтягиваем историю канала, в котором человек сидит:
+      // до этого её было не о чем спрашивать.
+      loadMessages(false);
     }).catch(function (e) { authLost(e); });
   }
 
@@ -2878,10 +2924,7 @@
         applyRooms(d.spaces, d.channels);
         closePop();
         toast('Пространство удалено');
-        if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
-          var first = spaceChannels(ACTIVE_SPACE)[0];
-          if (first) joinChannel(first, true);
-        }
+        forgetGoneRoom();
         if (!$('#admin').hidden) renderAdmin();
       }).catch(function (e) { toast(e.message || 'Не получилось'); });
     });
@@ -2909,6 +2952,15 @@
       cat.appendChild(add);
     }
     host.appendChild(cat);
+    // Пустой список — это не поломка: гостю каналы не показывают вовсе, а у вошедшего
+    // пространство может быть и без каналов. Молчаливая пустота выглядела бы как сбой.
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'ch-empty';
+      empty.textContent = !MY_LOGIN ? 'Войди, чтобы увидеть каналы'
+        : (!space ? 'Пространств пока нет' : 'Здесь пока нет каналов');
+      host.appendChild(empty);
+    }
     list.forEach(function (c) {
       var active = c.id === ROOM_NAME;
       var b = document.createElement('button');
@@ -3376,6 +3428,14 @@
   function loadMessages(scrollBottom) {
     if (!TOKEN || !MY_LOGIN) return;
     var target = targetRoomId();
+    // О канале, которого нет в разметке (или пока никакого не выбрано), службу не
+    // спрашиваем: ответ заведомо пустой, а человек думает, что сидит в канале.
+    // Пока разметка не пришла, тоже молчим — иначе первый же запрос уходил бы за
+    // каналом-призраком из старого пропуска.
+    if (chatTarget.kind === 'room' && (!ROOM_NAME || !channelsKnown || roomGone())) {
+      if (roomGone()) forgetGoneRoom();
+      return;
+    }
     apiGet('/messages?room=' + encodeURIComponent(target)).then(function (d) {
       if (targetRoomId() !== target) return;   // пока грузили, переключились
       if (typeof d.online === 'number') setOnline(d.online);
@@ -4643,7 +4703,10 @@
     if (!SPACES.length) {
       var none = document.createElement('div');
       none.className = 'home-empty';
-      none.textContent = 'Пространств у тебя пока нет. Заводи своё или попроси ссылку-приглашение — она откроет чужое.';
+      // Без входа служба пространств не показывает, и обещать «попроси приглашение» рано.
+      none.textContent = MY_LOGIN
+        ? 'Пространств у тебя пока нет. Заводи своё или попроси ссылку-приглашение — она откроет чужое.'
+        : 'Войди или заведи свой логин — тогда здесь появятся пространства и каналы, куда можно зайти.';
       host.appendChild(none);
     }
     SPACES.forEach(function (sp) {
@@ -4655,7 +4718,7 @@
         '<span class="home-acts"></span>';
       card.querySelector('b').textContent = sp.name;
       card.querySelector('small').textContent = sp.channels.length + (sp.channels.length === 1 ? ' канал' : ' канала') +
-        ' · ' + sp.channels[0].name + (spaceMine(sp) ? ' · твоё' : '');
+        ' · ' + (sp.channels[0] ? sp.channels[0].name : 'каналов пока нет') + (spaceMine(sp) ? ' · твоё' : '');
       var acts = card.querySelector('.home-acts');
       var go = document.createElement('button');
       go.type = 'button'; go.className = 'btn'; go.textContent = 'Войти';
@@ -5080,10 +5143,7 @@
         if (!window.confirm('Удалить пространство «' + (sp ? sp.name : sid) + '»? Вместе с ним уйдут его каналы и история их чатов.')) return;
         authFetch('/spaces/delete', { id: sid }, TOKEN).then(function (d) {
           adNote(''); applyRooms(d.spaces, d.channels); renderAdmin();
-          if (MY_LOGIN && !CHANNELS.some(function (c) { return c.id === ROOM_NAME; })) {
-            var first = spaceChannels(ACTIVE_SPACE)[0];
-            if (first) joinChannel(first, true);
-          }
+          forgetGoneRoom();
           toast('Пространство удалено');
         }).catch(function (err) { adNote(err.message || 'Не получилось'); });
       }
@@ -5101,10 +5161,7 @@
         if (!window.confirm('Удалить канал «' + (ch ? ch.name : cid) + '»? История его чата тоже пропадёт.')) return;
         authFetch('/channels/delete', { id: cid }, TOKEN).then(function (d) {
           adNote(''); applyChannels(d.channels); renderAdmin();
-          if (ROOM_NAME === cid) {
-            var first = spaceChannels(ACTIVE_SPACE)[0];
-            if (first) joinChannel(first, true);
-          }
+          if (ROOM_NAME === cid) forgetGoneRoom();
           toast('Канал удалён');
         }).catch(function (err) { adNote(err.message || 'Не получилось'); });
       }
