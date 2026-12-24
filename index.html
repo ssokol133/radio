@@ -1032,6 +1032,15 @@
     padding: 8px 9px; color: var(--fg); font: inherit; font-size: 12.5px; outline: none;
   }
   .ad-select:focus { border-color: var(--accent); }
+  /* выбор устройства в настройках: список во всю ширину поля */
+  .dev-field { display: flex; flex-direction: column; gap: 6px; margin-top: 3px; }
+  .dev-field > span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+  .dev-select {
+    width: 100%; background: var(--panel); border: 1px solid var(--line2); border-radius: 9px;
+    padding: 9px 10px; color: var(--fg); font: inherit; font-size: 13px; outline: none;
+  }
+  .dev-select:focus { border-color: var(--accent); }
+  .dev-select:disabled { color: var(--faint); }
   .ad-flags { font-family: var(--font-mono); font-size: 10px; color: var(--faint); flex: none; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
   .btn {
@@ -1714,6 +1723,18 @@
       </label>
     </fieldset>
     <fieldset class="field">
+      <legend>Устройства</legend>
+      <label class="dev-field">
+        <span>микрофон</span>
+        <select class="dev-select" id="devMic"></select>
+      </label>
+      <label class="dev-field">
+        <span>наушники и динамики</span>
+        <select class="dev-select" id="devOut"></select>
+      </label>
+      <p class="hint">Список берётся у системы. Воткнёшь гарнитуру при открытом окне — список обновится сам. Выбор помнится на этом устройстве и применяется сразу.</p>
+    </fieldset>
+    <fieldset class="field">
       <legend>Микрофон</legend>
       <label class="radio">
         <input type="radio" name="micmode" value="open">
@@ -1969,33 +1990,54 @@
     });
   }
 
+  // Обрыв связи — не редкость: служба стоит за туннелем, и у людей с VPN ответ порой
+  // теряется по дороге. Раньше страница сразу сдавалась и показывала «failed to fetch»,
+  // хотя дело на службе уже было сделано. Запросы на чтение и регистрацию повторяем —
+  // при повторе они безвредны; остальное шлём один раз и честно говорим об обрыве.
+  function netError(e) {
+    var raw = (e && e.message) ? e.message : String(e);
+    if (/failed to fetch|networkerror|load failed|err_/i.test(raw)) {
+      return new Error('Связь со службой оборвалась — нажми ещё раз');
+    }
+    return new Error('Служба не отвечает (' + raw + ')');
+  }
+
+  function fetchOnce(url, opts, tries) {
+    return fetch(url, opts).catch(function (e) {
+      if (tries <= 1) throw netError(e);
+      return new Promise(function (res) { setTimeout(res, 500); })
+        .then(function () { return fetchOnce(url, opts, tries - 1); });
+    });
+  }
+
+  // Повторять запрос можно не всегда: завести пространство или приглашение дважды — это
+  // два разных пространства и два разных кода приглашения. Такие пути шлём один раз.
+  // Всё остальное (отметить прочтение, сменить имя, поставить реакцию, отправить сообщение)
+  // от повтора не портится: сообщение служба узнаёт по ключу отправки и второй раз не пишет.
+  var NO_RETRY = { '/spaces/add': 1, '/invites/add': 1, '/emoji': 1 };
+
   function authFetch(path, body, token) {
     var headers = { 'Content-Type': 'application/json; charset=utf-8' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
-    return fetch(AUTH_URL + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
-      .then(parseReply, function (e) {
-        throw new Error('Служба входа не отвечает' + (e && e.message ? ' (' + e.message + ')' : ''));
-      });
+    var tries = NO_RETRY[path] ? 1 : 2;
+    return fetchOnce(AUTH_URL + path,
+                     { method: 'POST', headers: headers, body: JSON.stringify(body || {}) }, tries)
+      .then(parseReply);
   }
 
   function apiGet(path) {
     var headers = {};
     if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
-    return fetch(AUTH_URL + path, { headers: headers })
-      .then(parseReply, function (e) {
-        throw new Error('Служба не отвечает' + (e && e.message ? ' (' + e.message + ')' : ''));
-      });
+    return fetchOnce(AUTH_URL + path, { headers: headers }, 2).then(parseReply);
   }
 
   // Сырые байты файла на службу (аватар или вложение в чат).
   function rawUpload(path, blob) {
-    return fetch(AUTH_URL + path, {
+    return fetchOnce(AUTH_URL + path, {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + TOKEN },
       body: blob
-    }).then(parseReply, function (e) {
-      throw new Error('Служба не отвечает' + (e && e.message ? ' (' + e.message + ')' : ''));
-    });
+    }, 1).then(parseReply);
   }
 
   function applyAuth(data) {
@@ -2289,9 +2331,14 @@
   var params = new URLSearchParams(location.search);
   // Адрес службы входа: она одна держит секретный ключ LiveKit и выписывает пропуска.
   // Переопределить можно ссылкой ?a=... (например, для проверки на своём ПК).
-  // Постоянный адрес службы входа — выдан Tailscale Funnel для этого ПК.
-  // Параметр ?a= остался для местных проб: страница с 127.0.0.1 может ходить на 127.0.0.1.
-  var AUTH_URL = (params.get('a') || 'https://desktop-biioi1i.tailc4c72d.ts.net').replace(/\/+$/, '');
+  // Служба теперь отдаёт и саму страницу, поэтому у неё адрес тот же, что у страницы,
+  // и называть его не надо: пустая строка значит «сюда же». Чужая тут только копия на
+  // GitHub — ей адрес службы приходится называть явно. Лишний чужой адрес в запросе —
+  // это предварительная проверка браузера и запрет «с публичной страницы на частный
+  // адрес»: у людей с VPN на этом и рвалось.
+  var SERVER_PAGE = /^https?:$/.test(location.protocol) && !/(^|\.)github\.io$/i.test(location.hostname);
+  var AUTH_URL = (params.get('a') ||
+                  (SERVER_PAGE ? '' : 'https://desktop-biioi1i.tailc4c72d.ts.net')).replace(/\/+$/, '');
   var SESSION = LS.get('radioSession', null);          // {token, login, name, room} — помним вход
   // Свой вход важнее ссылки-приглашения. Иначе, открыв ссылку с чужим пропуском, человек выглядит
   // вошедшим, а на самом деле сидит под чужим именем — и каналы у него не переключаются.
@@ -2533,12 +2580,16 @@
   // Настройки помним на этом устройстве: тема, режим микрофона, фильтры, свои горячие клавиши.
   var settings = Object.assign({
     mode: 'open', theme: 'light', keys: {},
-    filters: { noise: true, echo: true, gain: true }
+    filters: { noise: true, echo: true, gain: true },
+    devices: { mic: '', out: '' }
   }, LS.get('radio.settings', {}));
   settings.keys = Object.assign({}, DEFAULT_KEYS, settings.keys || {});
   settings.filters = Object.assign({ noise: true, echo: true, gain: true }, settings.filters || {});
+  // Пустая строка — «как в системе»: так служба сама возьмёт то, что выбрано в Windows.
+  settings.devices = Object.assign({ mic: '', out: '' }, settings.devices || {});
   delete settings.keys.__proto__;
   delete settings.filters.__proto__;
+  delete settings.devices.__proto__;
   LS.set('radio.theme', settings.theme === 'dark' ? 'dark' : 'light');
   var vols = LS.get('radio.vols', {});
   var localMuted = LS.get('radio.localmuted', []);
@@ -3596,9 +3647,12 @@
     if (!text && !file) return;
     if (sending) return;
     var room = targetRoomId();
+    // Ключ отправки — один на попытку. Если ответ потеряется в дороге и запрос уйдёт
+    // второй раз, служба узнает сообщение по этому ключу и второй раз его не запишет.
+    var cid = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 10);
     var finish = function (fileId) {
       sending = true;
-      authFetch('/messages', { room: room, text: text, file: fileId || '' }, TOKEN).then(function (d) {
+      authFetch('/messages', { room: room, text: text, file: fileId || '', cid: cid }, TOKEN).then(function (d) {
         sending = false;
         if (targetRoomId() === room) {
           inp.value = ''; pendingFile = null; renderAttChip();
@@ -3752,6 +3806,92 @@
     });
   }
 
+  /* ── выбор устройств: микрофон и наушники ────────── */
+
+  // Список берём у самого LiveKit: он и разрешение спросит, и подписи отдаст
+  // («Наушники (Realtek)»). Пустой список — тоже ответ, и его надо показать словами,
+  // а не пустым окошком: значит, система не отдала ни одного устройства.
+  var DEVICES = { audioinput: [], audiooutput: [] };
+
+  function deviceKindOf(sel) { return sel && sel.id === 'devOut' ? 'audiooutput' : 'audioinput'; }
+  function deviceKeyOf(kind) { return kind === 'audiooutput' ? 'out' : 'mic'; }
+
+  function fillSelect(sel, list, kind, chosen) {
+    if (!sel) return;
+    // Системные «default» и «communications» из списка убираем: у нас для этого своя
+    // строка «как в системе», а рядом с ней они выглядели бы как два разных устройства.
+    list = (list || []).filter(function (d) {
+      return d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications';
+    });
+    sel.innerHTML = '';
+    if (!list.length) {
+      var none = document.createElement('option');
+      none.value = '';
+      none.textContent = kind === 'audioinput' ? 'Микрофонов не видно' : 'Устройств вывода не видно';
+      sel.appendChild(none);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    var auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = 'Как в системе (по умолчанию)';
+    sel.appendChild(auto);
+    list.forEach(function (d, i) {
+      var o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = (d.label || '').trim() || ((kind === 'audioinput' ? 'Микрофон ' : 'Устройство ') + (i + 1));
+      sel.appendChild(o);
+    });
+    // Помним выбранное; если устройство вынули из разъёма — встаём на «как в системе».
+    var known = list.some(function (d) { return d.deviceId === chosen; });
+    sel.value = known ? chosen : '';
+  }
+
+  function fillDevices() {
+    if (!Room || !Room.getLocalDevices) return;
+    ['audioinput', 'audiooutput'].forEach(function (kind) {
+      var sel = kind === 'audioinput' ? $('#devMic') : $('#devOut');
+      if (!sel) return;
+      // Разрешение не спрашиваем: оно уже спрошено при входе в канал, а подписи
+      // без него всё равно пустые — тогда подставляем «Микрофон 1», «Устройство 2».
+      Room.getLocalDevices(kind, false).then(function (list) {
+        DEVICES[kind] = list || [];
+        fillSelect(sel, DEVICES[kind], kind, settings.devices[deviceKeyOf(kind)]);
+      }, function () {
+        DEVICES[kind] = [];
+        fillSelect(sel, [], kind, '');
+      });
+    });
+  }
+
+  // Переключение на живой связи. quiet — для входа в канал: если сохранённого
+  // устройства уже нет, ругаться не надо, берём системное молча.
+  function applyDevices(quiet) {
+    if (!room) return;
+    ['audioinput', 'audiooutput'].forEach(function (kind) {
+      var id = settings.devices[deviceKeyOf(kind)];
+      room.switchActiveDevice(kind, id || 'default').then(function (ok) {
+        if (!ok && !quiet) toast('Устройство не переключилось — оставил системное');
+      }, function () {
+        if (!quiet) toast('Устройство не переключилось — оставил системное');
+      });
+    });
+  }
+
+  function readDevices() {
+    var mic = $('#devMic'), out = $('#devOut');
+    if (mic) settings.devices.mic = mic.value || '';
+    if (out) settings.devices.out = out.value || '';
+  }
+
+  // Воткнули или вынули гарнитуру — список в открытых настройках должен это показать.
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', function () {
+      if (!$('#settings').hidden) fillDevices();
+    });
+  }
+
   function openSettings() {
     var radio = $('input[name="micmode"][value="' + (settings.mode === 'ptt' ? 'ptt' : 'open') + '"]');
     if (radio) radio.checked = true;
@@ -3760,6 +3900,7 @@
     capturing = '';
     paintBinds();
     paintFilters();
+    fillDevices();
     filtersBefore = JSON.stringify(settings.filters);
     $('#adminOpen').hidden = !MY_ADMIN;
     openFade($('#settings'));
@@ -3774,9 +3915,13 @@
     $$('#filters input[data-filter]').forEach(function (cb) {
       settings.filters[cb.dataset.filter] = !!cb.checked;
     });
+    readDevices();
     LS.set('radio.settings', settings);
     hostSync();
     closeSettings();
+    // Устройства переключаются сразу: человек выбрал гарнитуру и должен услышать
+    // разницу, не перезаходя в канал.
+    applyDevices(false);
     // Фильтры применяются к захвату звука, поэтому живой микрофон надо пересобрать.
     var lp = room && room.localParticipant;
     var filtersChanged = filtersBefore !== JSON.stringify(settings.filters);
@@ -4269,6 +4414,9 @@
       state.muted = !(settings.mode === 'open');
       closeGate();
       rebuildAll();
+      // Сначала устройство, потом микрофон: иначе он успел бы открыться на системном
+      // и пересобрался бы на выбранном — слышно как щелчок в первые полсекунды.
+      applyDevices(true);
       applyMic();
       syncControls();
       toast('Подключился к «' + roomTitle(ROOM_NAME) + '»');
