@@ -1159,6 +1159,15 @@
     background: var(--panel2); color: var(--fg); font: inherit; font-size: 14px;
   }
   .gate-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .cap-row { display: flex; gap: 8px; align-items: stretch; }
+  .cap-img {
+    flex: 0 0 auto; width: 138px; height: 52px; padding: 0; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--panel2); cursor: pointer; overflow: hidden; line-height: 0;
+  }
+  .cap-img svg { width: 100%; height: 100%; display: block; }
+  .cap-img.busy { opacity: .45; }
+  .cap-row input { flex: 1 1 auto; }
+  .cap-hint { font-size: 11.5px; color: var(--faint); }
   .gate-note { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--dim); font-size: 12.5px; line-height: 1.45; }
   .gate-note[hidden] { display: none; }
   .gate-note.bad { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); }
@@ -1934,6 +1943,18 @@
       <span>пароль</span>
       <input id="gatePass" type="password" maxlength="200" placeholder="не короче 6 символов" autocomplete="current-password" required>
     </label>
+    <label class="gate-field" id="gatePass2Field" hidden>
+      <span>повтори пароль</span>
+      <input id="gatePass2" type="password" maxlength="200" placeholder="ещё раз — чтобы не опечататься" autocomplete="new-password">
+    </label>
+    <div class="gate-field" id="gateCapField" hidden>
+      <span>проверка от роботов</span>
+      <div class="cap-row">
+        <button type="button" class="cap-img" id="gateCapImg" title="Нажми, чтобы сменить картинку"></button>
+        <input id="gateCapCode" type="text" maxlength="8" placeholder="цифры с картинки" autocomplete="off" inputmode="numeric">
+      </div>
+      <small class="cap-hint">Не разобрать? Нажми на картинку — придёт другая.</small>
+    </div>
     <div class="gate-note" id="gateNote" hidden></div>
     <button class="gate-go" id="gateGo" type="submit">Войти</button>
     <p class="gate-hint" id="gateHint"></p>
@@ -1985,7 +2006,11 @@
     return r.text().then(function (text) {
       var data = {};
       try { data = JSON.parse(text); } catch (e) {}
-      if (!r.ok) throw new Error(data.error || 'Служба ответила ' + r.status);
+      if (!r.ok) {
+        var err = new Error(data.error || 'Служба ответила ' + r.status);
+        err.data = data;   // отказ может нести подсказку: например, «дело в картинке»
+        throw err;
+      }
       return data;
     });
   }
@@ -2008,6 +2033,25 @@
       return new Promise(function (res) { setTimeout(res, 500); })
         .then(function () { return fetchOnce(url, opts, tries - 1); });
     });
+  }
+
+  // Служба может ответить «такого пропуска я больше не знаю»: аккаунт удалили (так вышло
+  // с двойником, заведённым при потерянном ответе на регистрацию), ключ на службе сменили
+  // или пропуск испорчен. Опрос такие отказы молча глотал — и человек оставался «в
+  // платформе»: окно на месте, а служба его не знает, в списке он не в сети, и любое
+  // действие спотыкается. Теперь один раз честно говорим и просим войти заново.
+  var sessionDropped = false;
+
+  function authLost(e) {
+    var text = String((e && e.message) || e || '');
+    // 403 сюда не берём нарочно: это «не твоё пространство», а не «пропуск не мой».
+    if (!/401|unauthor|invalid token|expired|пропуск|в списке|заново|войти/i.test(text)) return false;
+    if (sessionDropped) return true;
+    sessionDropped = true;
+    forgetSession();
+    rebuildAll();
+    openGate('login', 'Пропуск больше не подходит — войди заново');
+    return true;
   }
 
   // Повторять запрос можно не всегда: завести пространство или приглашение дважды — это
@@ -2051,6 +2095,7 @@
     MY_LOGIN = SESSION.login;
     MY_ID = SESSION.login;
     MY_NAME = SESSION.name || SESSION.login;
+    sessionDropped = false;                 // вошли заново — снова слушаем отказы
     var c = decodeToken(TOKEN);
     if (c) {
       ROOM_NAME = (c.video && c.video.room) || SESSION.room || ROOM_NAME;
@@ -2183,7 +2228,7 @@
         if (HOME_OPEN) renderHome();
       }
       return changed;
-    }).catch(function () { return false; });
+    }).catch(function (e) { authLost(e); return false; });
   }
 
   /* ── друзья и чёрный список ──────────────────────── */
@@ -2204,7 +2249,7 @@
       renderPeople();
       if (!$('#friends').hidden) renderFriends();
       if (HOME_OPEN) renderHome();
-    }).catch(function () {});
+    }).catch(function (e) { authLost(e); });
   }
 
   function dmRoom(a, b) {
@@ -2214,12 +2259,34 @@
   /* ── вход: логин и пароль ────────────────────────── */
 
   var gateMode = 'login';
+  var capId = '';           // загадка, которую сейчас показывает картинка (сам код живёт на службе)
+
+  // Картинку со службы берём заново при каждом показе формы: загадка одноразовая, и
+  // страница, открытая в двух вкладках, иначе сожгла бы одну и ту же.
+  function loadCaptcha() {
+    var img = $('#gateCapImg');
+    if (!img) return;
+    img.classList.add('busy');
+    apiGet('/captcha').then(function (data) {
+      capId = data.id || '';
+      img.innerHTML = data.svg || '';
+      img.classList.remove('busy');
+      var code = $('#gateCapCode');
+      if (code) code.value = '';
+    }).catch(function () {
+      capId = '';
+      img.classList.remove('busy');
+      img.textContent = 'картинка не пришла — нажми';
+    });
+  }
 
   function openGate(mode, note) {
     gateMode = mode === 'register' ? 'register' : 'login';
     var reg = gateMode === 'register';
     $$('.gate-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === gateMode); });
     $('#gateNameField').hidden = !reg;
+    $('#gatePass2Field').hidden = !reg;
+    $('#gateCapField').hidden = !reg;
     $('#gateGo').textContent = reg ? 'Зарегистрироваться' : 'Войти';
     $('#gatePass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
     $('#gateHint').textContent = reg
@@ -2230,6 +2297,7 @@
     n.textContent = note || '';
     n.classList.remove('bad');
     openFade($('#gate'));
+    if (reg) loadCaptcha();
     setTimeout(function () { $(reg ? '#gateName' : '#gateLogin').focus(); }, 60);
   }
 
@@ -2278,25 +2346,43 @@
     var login = $('#gateLogin').value.trim().toLowerCase();
     var password = $('#gatePass').value;
     var name = $('#gateName').value.trim();
+    var body = { login: login, password: password, name: name };
     if (gateMode === 'register') {
       if (!/^[a-z0-9][a-z0-9_.-]{2,19}$/.test(login)) {
         gateError('Логин: 3–20 символов, латиница, цифры, _ . - и без пробелов'); return;
       }
       if (password.length < 6) { gateError('Пароль: не короче 6 символов'); return; }
+      if ($('#gatePass2').value !== password) {
+        gateError('Пароли не совпали — набери второй раз то же самое'); return;
+      }
+      // Загадку проверяем и здесь, до службы: незачем гонять запрос ради пустого поля.
+      var code = $('#gateCapCode').value.trim();
+      if (!capId || !code) {
+        gateError('Впиши цифры с картинки — так мы отличаем людей от роботов');
+        if (!capId) loadCaptcha();
+        return;
+      }
+      body.captcha_id = capId;
+      body.captcha_code = code;
     } else if (!login || !password) {
       gateError('Заполни логин и пароль'); return;
     }
     gateBusy(true);
-    authFetch(gateMode === 'register' ? '/register' : '/login',
-              { login: login, password: password, name: name }).then(function (data) {
+    authFetch(gateMode === 'register' ? '/register' : '/login', body).then(function (data) {
       applyAuth(data);
       $('#gatePass').value = '';
+      $('#gatePass2').value = '';
+      $('#gateCapCode').value = '';
+      capId = '';
       gateBusy(false);
       closeGate();
       connect();
       afterSignIn();
     }).catch(function (e) {
       gateBusy(false);
+      // Отказ по картинке — загадка уже сгорела (она одноразовая): даём новую сразу,
+      // иначе человек будет биться в «устаревшую» и винить себя.
+      if (e && e.data && e.data.captcha) loadCaptcha();
       gateError(e.message || 'Не получилось');
     });
   }
@@ -2543,7 +2629,7 @@
 
   function refreshChannels() {
     // С пропуском: служба показывает только те пространства, куда человек впущен.
-    return apiGet('/channels').then(function (d) { return d; }, function () { return null; }).then(function (d) {
+    return apiGet('/channels').then(function (d) { return d; }, function (e) { authLost(e); return null; }).then(function (d) {
       if (!d || !Array.isArray(d.channels) || !d.channels.length) return;
       if (typeof d.online === 'number') setOnline(d.online);
       var sig = JSON.stringify([d.spaces || null, d.channels]);
@@ -2555,7 +2641,7 @@
         var first = spaceChannels(ACTIVE_SPACE)[0];
         if (first) joinChannel(first, true);
       }
-    }).catch(function () {});
+    }).catch(function (e) { authLost(e); });
   }
 
   function hueFor(str) {
@@ -3304,7 +3390,7 @@
       seenReady = true;
       messages = list;
       renderChat(!!scrollBottom);
-    }).catch(function () {});
+    }).catch(function (e) { authLost(e); });
   }
 
   // Уведомление о новом сообщении, когда страница не на виду. В приложении для ПК разрешение
@@ -5287,6 +5373,11 @@
   $$('.gate-tab').forEach(function (b) {
     b.addEventListener('click', function () { openGate(b.dataset.tab); });
   });
+  // Новая загадка — по нажатию на картинку (и по клавише, если картинка в фокусе).
+  $('#gateCapImg').addEventListener('click', loadCaptcha);
+  $('#gateCapCode').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitGate(); }
+  });
   var outBtn = $('#logoutBtn');
   if (outBtn) outBtn.addEventListener('click', logout);
 
@@ -5307,7 +5398,7 @@
   setInterval(function () {
     if (!TOKEN || !MY_LOGIN || document.hidden) return;
     // редкий «пульс», чтобы человек числился в сети, даже если окно свёрнуто
-    apiGet('/me').catch(function () {});
+    apiGet('/me').catch(function (e) { authLost(e); });
   }, 20000);
 
   /* ── init ────────────────────────────────────────── */
