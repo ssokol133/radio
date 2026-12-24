@@ -1327,6 +1327,14 @@
   .inv-field > span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
   .inv-field .ad-select { width: 100%; }
   .inv-made { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  /* Диалог приглашения: куда зовут, а рядом два честных пути — зайти или отказаться. */
+  .join-who { display: flex; gap: 12px; align-items: center; }
+  .join-info { display: flex; flex-direction: column; min-width: 0; }
+  .join-info b { font-size: 15px; }
+  .join-info small { font-size: 12px; color: var(--faint); }
+  .join-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .join-acts .btn { flex: 0 0 auto; }
+  .join-acts .btn[hidden] { display: none; }
   .inv-made[hidden] { display: none; }
   .inv-made .ad-input { font-family: var(--font-mono); font-size: 11.5px; }
 
@@ -1704,6 +1712,30 @@
     </div>
     <div class="cat">Заведённые ссылки</div>
     <div class="ad-list" id="invList"></div>
+  </div>
+</div>
+
+<div class="modal" id="joinAsk" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <div class="modal-head">
+      <h2 id="joinTitle">Приглашение</h2>
+      <button class="icon-btn" id="joinClose" type="button" aria-label="Отклонить">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="join-who">
+      <span class="home-chip" id="joinChip">·</span>
+      <span class="join-info">
+        <b id="joinSpace">Пространство</b>
+        <small id="joinNote">Тебя зовут в это пространство</small>
+      </span>
+    </div>
+    <p class="hint" id="joinHint"></p>
+    <div class="join-acts">
+      <button class="btn" id="joinApp" type="button" hidden>Открыть в приложении</button>
+      <button class="btn" id="joinYes" type="button">Присоединиться</button>
+      <button class="btn ghost" id="joinNo" type="button">Отклонить</button>
+    </div>
   </div>
 </div>
 
@@ -2345,9 +2377,8 @@
     openHome();
     renderHome();
     if (PENDING_INVITE) {
-      var code = PENDING_INVITE;
-      PENDING_INVITE = '';
-      setTimeout(function () { useInvite(code); }, 400);
+      var code = PENDING_INVITE;                 // пришли по ссылке — сначала спросим
+      setTimeout(function () { handOffToApp(code); }, 400);
     }
   }
 
@@ -4940,16 +4971,135 @@
     });
   }
 
+  /* ── зов по ссылке: сперва спросить ─────────────── */
+
+  // Раньше ссылка молча затаскивала человека в пространство. Теперь сначала видно, куда
+  // зовут и кто, и можно отказаться — а если стоит настольное приложение, ссылка уходит
+  // в него, и тот же вопрос всплывает уже там.
+  var JOIN_CODE = '';           // код, про который сейчас спрашиваем
+  var JOIN_ASKED = '';          // какой код уже спросили — вопрос не должен всплывать дважды
+  var APP_TRY = false;          // передавали ли уже ссылку приложению в этот заход
+
+  function dropInviteFromAddress() {
+    if (location.search.indexOf('i=') === -1) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+
+  // Разговор окончен — код из адреса убираем, чтобы вопрос не вернулся при обновлении.
+  function forgetInvite() {
+    PENDING_INVITE = ''; INVITE_CODE = ''; JOIN_ASKED = ''; JOIN_CODE = '';
+    dropInviteFromAddress();
+  }
+
+  // Ссылку сначала пробуем отдать приложению: у него своя схема onetalk://, и код оно
+  // разберёт само (там тот же вопрос). Браузер при этом уходит на второй план — если
+  // он к сроку не отвернулся, значит приложения нет, и спрашиваем здесь.
+  //
+  // Имя схемы начинается с буквы не для красоты: «1talk» браузер за схему не считает
+  // (по правилам она обязана начинаться с буквы) и превращает переход в относительный путь.
+  function handOffToApp(code) {
+    code = (code || '').trim();
+    if (!code) return;
+    if (window.__talkSkipHandoff) { askJoin(code); return; }      // так проба просит не трогать схему
+    if (TALK_HOST && TALK_HOST.isDesktop) { askJoin(code); return; }
+    if (APP_TRY) { askJoin(code); return; }
+    APP_TRY = true;
+    var went = false;
+    function note() { went = true; }
+    window.addEventListener('blur', note, true);
+    document.addEventListener('visibilitychange', note, true);
+    // Из скрипта переход по своей схеме браузеры часто глушат (нужно действие человека) —
+    // это не беда: тогда сработает запасной путь ниже, а кнопка «Открыть в приложении»
+    // сделает то же самое уже по нажатию, где браузер не мешает.
+    try { location.href = 'onetalk://invite?i=' + encodeURIComponent(code); } catch (e) {}
+    setTimeout(function () {
+      window.removeEventListener('blur', note, true);
+      document.removeEventListener('visibilitychange', note, true);
+      // Приложение забрало окно — вопрос покажет оно само, по talkHost.onInvite.
+      // Смотрим только на уход окна: спрашивать у страницы «в фокусе ли ты» нельзя —
+      // человек мог просто отвернуться от браузера, а вопрос обязан дождаться его.
+      if (went || document.hidden) return;
+      askJoin(code);
+    }, 1500);
+  }
+
+  // Спрашиваем службу, что это за приглашение, — и ничего не тратим, пока человек не согласится.
+  function askJoin(code) {
+    code = (code || '').trim();
+    if (!code || code === JOIN_ASKED) return;
+    JOIN_ASKED = code;
+    apiGet('/invites/look?code=' + encodeURIComponent(code)).then(function (d) {
+      fillJoin(code, d);
+    }).catch(function (e) {
+      JOIN_ASKED = '';
+      var text = String((e && e.message) || '');
+      // Человек ещё не вошёл: код придерживаем, а его самого зовём завести логин.
+      // После входа вопрос всплывёт сам — в afterSignIn.
+      if (/нужно войти|401|unauthor/i.test(text)) {
+        PENDING_INVITE = code;
+        openGate('register', 'Ты по ссылке-приглашению. Заведи свой логин и пароль — и сразу увидишь, куда зовут.');
+        return;
+      }
+      forgetInvite();
+      toast(text || 'Ссылка не подошла');
+    });
+  }
+
+  function fillJoin(code, d) {
+    var desktop = !!(TALK_HOST && TALK_HOST.isDesktop);
+    JOIN_CODE = code;
+    $('#joinSpace').textContent = d.name || 'Пространство';
+    $('#joinChip').textContent = spaceLetter(d.name || '');
+    var bits = [];
+    if (d.channels) bits.push(d.channels === 1 ? '1 канал' : d.channels + ' канала');
+    if (d.seen) bits.push('ты тут уже был');
+    if (d.max) bits.push('занято ' + d.used + ' из ' + d.max);
+    $('#joinNote').textContent = (d.by ? 'Зовёт ' + d.by : 'Тебя зовут в это пространство') +
+      (bits.length ? ' · ' + bits.join(' · ') : '');
+    var hint = $('#joinHint');
+    if (d.expired) hint.textContent = 'Срок ссылки вышел — по ней уже не зайти. Попроси новую.';
+    else if (d.full) hint.textContent = 'Мест по этой ссылке больше нет — попроси новую.';
+    else if (desktop) hint.textContent = 'Зайти можно только с твоего согласия.';
+    else hint.textContent = 'Есть приложение 1TALK? Открой приглашение в нём — вопрос будет тот же. ' +
+      'Нет приложения — заходи прямо здесь.';
+    $('#joinApp').hidden = desktop || !!(d.expired || d.full);
+    $('#joinYes').disabled = !!(d.expired || d.full);
+    openFade($('#joinAsk'));
+  }
+
+  function closeJoin() { closeFade($('#joinAsk')); }
+
+  // Отказ: ничего не занимаем, следов не оставляем.
+  function declineJoin() {
+    var was = JOIN_CODE;
+    closeJoin();
+    forgetInvite();
+    if (was) toast('Приглашение отклонено');
+  }
+
+  // Именно нажатие — тут браузер обычно не мешает уйти в схему приложения.
+  function openJoinInApp() {
+    if (!JOIN_CODE) return;
+    var went = false;
+    function note() { went = true; }
+    window.addEventListener('blur', note, true);
+    document.addEventListener('visibilitychange', note, true);
+    try { location.href = 'onetalk://invite?i=' + encodeURIComponent(JOIN_CODE); } catch (e) {}
+    setTimeout(function () {
+      window.removeEventListener('blur', note, true);
+      document.removeEventListener('visibilitychange', note, true);
+      if (went || document.hidden) return;      // приложение открылось — оно и продолжит
+      toast('Приложение не отозвалось — заходи здесь, кнопкой «Присоединиться»');
+    }, 1500);
+  }
+
   // Заходим по ссылке-приглашению: служба проверяет срок и число людей.
   function useInvite(code) {
     if (!code) return;
     authFetch('/invites/use', { code: code }, TOKEN).then(function (d) {
       toast('Ты в пространстве «' + (d.name || '') + '»');
-      PENDING_INVITE = '';
-      // Код из адреса убираем: дальше он не нужен, а место по ссылке уже занято.
-      if (INVITE_CODE && location.search.indexOf('i=') !== -1) {
-        try { history.replaceState(null, '', location.pathname); } catch (e) {}
-      }
+      closeJoin();
+      forgetInvite();
       closeHome();
       refreshChannels().then(function () {
         setActiveSpace(d.space, true);
@@ -5007,6 +5157,13 @@
   // приглашения
   $('#invClose').addEventListener('click', closeInvite);
   $('#invite').addEventListener('click', function (e) { if (e.target === $('#invite')) closeInvite(); });
+
+  // вопрос «зайти или отказаться» по ссылке-приглашению
+  $('#joinYes').addEventListener('click', function () { if (JOIN_CODE) useInvite(JOIN_CODE); });
+  $('#joinApp').addEventListener('click', openJoinInApp);
+  $('#joinNo').addEventListener('click', declineJoin);
+  $('#joinClose').addEventListener('click', declineJoin);
+  $('#joinAsk').addEventListener('click', function (e) { if (e.target === $('#joinAsk')) declineJoin(); });
   $('#invMake').addEventListener('click', makeInvite);
   $('#invCopy').addEventListener('click', function () { copyInvite($('#invLink').value); });
   $('#invList').addEventListener('click', function (e) {
@@ -5362,6 +5519,11 @@
     TALK_HOST.onKey(function (which, down) { if (down) bindDown(which); else bindUp(which); });
     hostSync();
   }
+  // Ссылка onetalk://… пришла в приложение — оно отдаёт код сюда, и человек видит тот же
+  // вопрос «Присоединиться / Отклонить», только уже внутри приложения.
+  if (TALK_HOST && TALK_HOST.onInvite) {
+    TALK_HOST.onInvite(function (code) { askJoin(code); });
+  }
 
   // Кнопки биндов: нажал — слушаем следующую клавишу.
   $('#binds').addEventListener('click', function (e) {
@@ -5460,6 +5622,9 @@
 
   /* ── init ────────────────────────────────────────── */
 
+  // Ссылка-приглашение придерживается до входа: пока своего пропуска нет, спрашивать не о чем.
+  PENDING_INVITE = INVITE_CODE;
+
   showScreen(false);
   renderAttChip();
   renderChat(false);
@@ -5477,7 +5642,7 @@
     loadMessages(true);
     if (PENDING_INVITE) {
       var code = PENDING_INVITE;                 // пришли по ссылке уже вошедшим
-      setTimeout(function () { useInvite(code); }, 500);
+      setTimeout(function () { handOffToApp(code); }, 500);
     }
   } else {
     connect();                 // без пропуска сам откроет экран входа
@@ -5485,7 +5650,6 @@
 
   // Пришли по ссылке-приглашению, а аккаунта нет — говорим сразу, а не удивляем при первом
   // нажатии на канал. Слушать и говорить можно, а вот ходить по каналам — только со своим входом.
-  PENDING_INVITE = INVITE_CODE;
   if (PENDING_INVITE && !(SESSION && SESSION.token)) {
     setTimeout(function () {
       openGate('register', 'Ты по ссылке-приглашению. Заведи свой логин и пароль — и сразу окажешься там, куда зовут.');
