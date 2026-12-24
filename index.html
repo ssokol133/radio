@@ -1855,7 +1855,7 @@
         <div class="pf-login" id="pfLogin">@</div>
         <input type="file" id="pfFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
         <button class="btn ghost sm" id="pfUpload" type="button">Сменить аватар</button>
-        <small class="pf-hint">PNG, JPG, GIF или WebP до 1,5 МБ</small>
+        <small class="pf-hint">PNG, JPG, GIF или WebP; большую картинку ужмём сами (айфоновский HEIC не подойдёт)</small>
       </div>
     </div>
     <div class="field">
@@ -2055,6 +2055,7 @@
   // запрос запретить — у людей с VPN на этом и рвётся. Скажем об этом прямо и один раз,
   // иначе «связь оборвалась» выглядит как поломка у нас.
   var toldAboutCopy = false;
+  var toldAboutVpn = false;
 
   function netError(e) {
     var raw = (e && e.message) ? e.message : String(e);
@@ -2064,16 +2065,39 @@
       hint = ' Ты открыл копию страницы — заходи по адресу службы: desktop-biioi1i.tailc4c72d.ts.net';
     }
     if (/failed to fetch|networkerror|load failed|err_/i.test(raw)) {
-      return new Error('Связь со службой оборвалась — нажми ещё раз' + hint);
+      // Один раз за заход говорим про VPN прямо: у многих он пускает только избранные
+      // приложения, и тогда запрос к службе не уходит вовсе — молча, без всякой ошибки.
+      var vpn = '';
+      if (!toldAboutVpn) {
+        toldAboutVpn = true;
+        vpn = ' Если включён VPN — проверь, что он пропускает этот сайт: часть VPN пускает'
+            + ' только выбранные приложения, и тогда запрос сюда не уходит совсем.';
+      }
+      return new Error('Связь со службой оборвалась — нажми ещё раз' + hint + vpn);
     }
     return new Error('Служба не отвечает (' + raw + ')' + hint);
   }
 
-  function fetchOnce(url, opts, tries) {
-    return fetch(url, opts).catch(function (e) {
-      if (tries <= 1) throw netError(e);
-      return new Promise(function (res) { setTimeout(res, 500); })
-        .then(function () { return fetchOnce(url, opts, tries - 1); });
+  function fetchOnce(url, opts, tries, ms) {
+    var ctl = null, timer = 0;
+    var o = opts;
+    // Оборвать по времени нужно: оборвавшаяся на полпути связь иначе висит минутами,
+    // и человек думает, что кнопка не работает.
+    if (ms && typeof AbortController !== 'undefined') {
+      ctl = new AbortController();
+      o = Object.assign({}, opts, { signal: ctl.signal });
+      timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms);
+    }
+    function stop() { if (timer) { clearTimeout(timer); timer = 0; } }
+    return fetch(url, o).then(function (r) { stop(); return r; }, function (e) {
+      stop();
+      var late = !!(ctl && ctl.signal.aborted);
+      if (tries <= 1) {
+        throw late ? new Error('Запрос не дошёл — связь пропала на полпути. Попробуй ещё раз')
+                   : netError(e);
+      }
+      return new Promise(function (res) { setTimeout(res, 600); })
+        .then(function () { return fetchOnce(url, opts, tries - 1, ms); });
     });
   }
 
@@ -2105,10 +2129,15 @@
   function authFetch(path, body, token) {
     var headers = { 'Content-Type': 'application/json; charset=utf-8' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
-    var tries = NO_RETRY[path] ? 1 : 2;
+    var tries = NO_RETRY[path] ? 1 : 3;
     return fetchOnce(AUTH_URL + path,
-                     { method: 'POST', headers: headers, body: JSON.stringify(body || {}) }, tries)
-      .then(parseReply);
+                     { method: 'POST', headers: headers, body: JSON.stringify(body || {}) }, tries, 45000)
+      .then(parseReply)
+      .catch(function (e) {
+        // Отказ службы (e.data) — это её ответ, связь тут ни при чём: отчёт не нужен.
+        if (e && !e.data) reportTrouble(path, e);
+        throw e;
+      });
   }
 
   function apiGet(path) {
@@ -2117,13 +2146,65 @@
     return fetchOnce(AUTH_URL + path, { headers: headers }, 2).then(parseReply);
   }
 
+  /* ── если действие не прошло: узнать и рассказать ────── */
+
+  // У части людей (прежде всего с VPN) запросы-действия до службы не доходят вовсе:
+  // в журнале службы от них нет ни строчки, хотя обычное чтение проходит. Тогда мы
+  // видим «связь оборвалась», а причину — нет, и чинить нечего. Поэтому страница сама
+  // проверяет связь, когда действие сорвалось, и отправляет отчёт... но чтением (GET),
+  // а не действием: именно действие у них и не проходит, отчёт повторил бы его судьбу.
+  // Отчёт ложится в журнал службы строкой «diag» — по нему и видно, что творится.
+  var lastReport = 0;
+
+  function browserFacts() {
+    return 'адрес=' + location.origin + location.pathname
+         + '; страница_со_службы=' + (SERVER_PAGE === false ? 'нет' : 'да')
+         + '; сеть=' + (navigator.onLine === false ? 'нет' : 'есть')
+         + '; экран=' + screen.width + 'x' + screen.height
+         + '; браузер=' + String(navigator.userAgent || '').slice(0, 80);
+  }
+
+  function reportTrouble(what, e) {
+    var now = Date.now();
+    if (now - lastReport < 15000) return;      // один отчёт на полминуты, не поток
+    lastReport = now;
+    var facts = [browserFacts()];
+    var step = function (name, fn) {           // каждая проба говорит о себе сама
+      return fn().then(function (r) { facts.push(name + '=' + r); },
+                       function (err) { facts.push(name + '=' + String((err && err.message) || err)); });
+    };
+    // Малый POST — главный вопрос: доходят ли от человека запросы-действия вообще.
+    step('малыйPOST', function () {
+      return fetch(AUTH_URL + '/netcheck', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ t: 1 })
+      }).then(function (r) { return 'код' + r.status; });
+    }).then(function () {
+      return step('чтение', function () {
+        return fetch(AUTH_URL + '/health', { cache: 'no-store' })
+          .then(function (r) { return 'код' + r.status; });
+      });
+    }).then(function () {
+      var text = 'действие=' + what + '; ошибка=' + String((e && e.message) || e);
+      return fetch(AUTH_URL + '/diag?r=' + encodeURIComponent((text + '; ' + facts.join('; ')).slice(0, 660)),
+                   { cache: 'no-store' });
+    }).catch(function () {});
+  }
+
   // Сырые байты файла на службу (аватар или вложение в чат).
-  function rawUpload(path, blob) {
+  // Повторов здесь раньше не делали — боялись, что два раза уйдёт одно и то же. Но у
+  // загрузки исход один: файл на службе просто перезаписывается тем же именем. Зато
+  // повтор очень кстати на плохой связи — а именно на ней большой запрос и теряется.
+  function rawUpload(path, blob, tries, ms) {
     return fetchOnce(AUTH_URL + path, {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + TOKEN },
       body: blob
-    }, 1).then(parseReply);
+    }, tries || 3, ms || 60000).then(parseReply).catch(function (e) {
+      if (e && !e.data) reportTrouble(path + ' (файл)', e);
+      throw e;
+    });
   }
 
   function applyAuth(data) {
@@ -4356,23 +4437,83 @@
     });
   }
 
+  // Аватар уезжает на службу целиком, одной картинкой. У людей с VPN такой запрос до
+  // службы не доходит: связь рвётся на полпути, человек видит «связь оборвалась» — а в
+  // журнале службы пусто, запроса там просто нет (мелкий вход с того же адреса проходит,
+  // а большая картинка нет). Поэтому перед отправкой ужимаем её: 512 точек по большей
+  // стороне и JPEG. Выходит в десятки раз меньше, и такой запрос проходит даже по плохой
+  // связи. Заодно чинится HEIC с айфона — его браузер не разбирает, а мы предупредим.
+  var AVATAR_SIDE = 512;
+  var AVATAR_QUALITY = 0.88;
+
+  function shrinkImage(file, side, quality) {
+    return new Promise(function (done) {
+      var url = '';
+      var img = new Image();
+      var spent = false;
+      function give(blob) {
+        if (spent) return;
+        spent = true;
+        if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+        done(blob);
+      }
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) { give(file); return; }
+          var k = Math.min(1, side / Math.max(w, h));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * k));
+          c.height = Math.max(1, Math.round(h * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (blob) {
+            // Ужалось — берём ужатое; не вышло или стало больше — шлём как есть.
+            give(blob && blob.size && blob.size < file.size ? blob : file);
+          }, 'image/jpeg', quality);
+        } catch (e) {
+          give(file);
+        }
+      };
+      // Не разобралось (так бывает с HEIC) — не выдумываем, отправляем исходное:
+      // служба сама скажет, что за формат ей не годится.
+      img.onerror = function () { give(file); };
+      url = URL.createObjectURL(file);
+      img.src = url;
+    });
+  }
+
   function uploadAvatar(file) {
     if (!file) return;
-    if (file.size > MAX_AVATAR) { profileNote('Картинка больше 1,5 МБ — выбери поменьше'); return; }
-    profileNote('');
+    if (/heic|heif/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '')) {
+      profileNote('Это HEIC — формат айфона, браузер его не разберёт. Сохрани картинку как'
+                + ' JPG или сделай скриншот и выбери его.');
+      return;
+    }
+    profileNote('Готовлю картинку…');
     // новая картинка — со свежей посадки (служба тоже её обнуляет)
     profilePose = { x: POSE_DEFAULT.x, y: POSE_DEFAULT.y, z: POSE_DEFAULT.z, px: 0, py: 0 };
-    var reader = new FileReader();
-    reader.onload = function () {
-      $('#pfAv').innerHTML = '<img src="' + reader.result + '" alt="" style="' + avStyle(profilePose) + '">';
-    };
-    reader.readAsDataURL(file);
-    rawUpload('/avatar', file).then(function (d) {
+    shrinkImage(file, AVATAR_SIDE, AVATAR_QUALITY).then(function (out) {
+      if (out.size > MAX_AVATAR) {
+        profileNote('Картинка больше 1,5 МБ даже после сжатия — выбери поменьше');
+        return null;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        $('#pfAv').innerHTML = '<img src="' + reader.result + '" alt="" style="' + avStyle(profilePose) + '">';
+      };
+      reader.readAsDataURL(out);
+      profileNote(out.size < file.size
+        ? 'Отправляю — сжато до ' + Math.max(1, Math.round(out.size / 1024)) + ' КБ…'
+        : 'Отправляю…');
+      return rawUpload('/avatar', out, 3, 60000);
+    }).then(function (d) {
+      if (!d) return;
       if (d.user) {
         d.user.online = true;
         DIRECTORY[MY_LOGIN] = Object.assign({}, DIRECTORY[MY_LOGIN] || {}, d.user);
         directorySig = '';
       }
+      profileNote('');
       paintMe(); rebuildAll(); renderChat(false); paintProfilePreview();
       renderChannels();
       toast('Аватар обновлён');
